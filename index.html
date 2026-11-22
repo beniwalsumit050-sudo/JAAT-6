@@ -1,0 +1,778 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="theme-color" content="#09090b">
+  <meta name="format-detection" content="telephone=no">
+  <title>JAAT-6: Hodal Open World</title>
+  <link rel="stylesheet" href="/src/styles/main.css">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🚗</text></svg>">
+</head>
+<body>
+  <!-- Portrait Orientation Warning Overlay (Mobile browsers) -->
+  <div id="rotate-device-overlay" class="rotate-device-overlay">
+    <div class="rotate-content">
+      <div class="rotate-phone-anim">
+        <span class="phone-glyph">📱</span>
+        <span class="rotate-arrow">⟲</span>
+      </div>
+      <h2 class="rotate-title">ROTATE YOUR DEVICE</h2>
+      <p class="rotate-subtitle">JAAT-6 is designed for landscape gameplay for optimal driving, aerial combat and exploration.</p>
+      <div class="rotate-badge">LANDSCAPE ORIENTATION REQUIRED</div>
+    </div>
+  </div>
+
+  <!-- Three.js Canvas -->
+  <canvas id="game-canvas"></canvas>
+
+  <!-- AAA Cinematic Main Menu Overlay -->
+  <div id="main-menu-overlay">
+    <div class="menu-backdrop-vignette"></div>
+
+    <div class="menu-container">
+      <!-- Top / Left Title Block -->
+      <div class="title-block">
+        <div class="title-badge">HARYANA OPEN WORLD ACTION</div>
+        <h1 class="game-title">
+          JAAT<span class="title-accent">-6</span>
+        </h1>
+        <div class="title-divider"></div>
+        <h2 class="game-subtitle">HODAL, HARYANA – THE OPEN WORLD</h2>
+      </div>
+
+      <!-- Action Navigation Menu -->
+      <nav class="menu-nav">
+        <button class="menu-btn primary" id="btn-new-game">
+          <span class="btn-glow"></span>
+          <span class="btn-label"><span class="btn-arrow">&#9654;</span> NEW GAME</span>
+          <span class="btn-desc">ENTER HODAL SECTOR 1</span>
+        </button>
+
+        <button class="menu-btn disabled" id="btn-continue" title="Save system unlocks in upcoming milestone">
+          <span class="btn-label"><span class="btn-arrow">&#9616;&#9616;</span> CONTINUE</span>
+          <span class="badge-lock">NO SAVE DATA</span>
+        </button>
+
+        <button class="menu-btn" id="btn-settings">
+          <span class="btn-label"><span class="btn-arrow">&#9881;</span> SETTINGS</span>
+          <span class="btn-desc">GRAPHICS &bull; AUDIO &bull; CONTROLS</span>
+        </button>
+
+        <button class="menu-btn" id="btn-about">
+          <span class="btn-label"><span class="btn-arrow">&#9432;</span> ABOUT</span>
+          <span class="btn-desc">LORE &bull; CHARACTERS &bull; CREDITS</span>
+        </button>
+      </nav>
+
+      <!-- Footer Info Strip -->
+      <div class="menu-footer">
+        <div class="footer-chip">PLATFORM: DESKTOP &amp; MOBILE BROWSER</div>
+        <div class="footer-chip">OPTIMIZED FOR NVIDIA MX330 &bull; 60 FPS</div>
+        <div class="footer-chip">VER 0.3.0 (MILESTONE 3: BMW SPORTS SEDAN)</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Settings Modal Dialog -->
+  <div class="modal-backdrop" id="settings-modal">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 class="modal-title">GAME SETTINGS</h3>
+        <button class="modal-close" id="close-settings-btn">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="setting-row">
+          <div class="setting-info">
+            <span class="setting-name">GRAPHICS PRESET</span>
+            <span class="setting-hint">Balanced recommended for Intel i5 / NVIDIA MX330</span>
+          </div>
+          <div class="quality-selector">
+            <button class="quality-btn" data-preset="low">LOW</button>
+            <button class="quality-btn active" data-preset="balanced">BALANCED</button>
+            <button class="quality-btn" data-preset="high">HIGH</button>
+          </div>
+        </div>
+
+        <div class="setting-row">
+          <div class="setting-info">
+            <span class="setting-name">MASTER AUDIO</span>
+            <span class="setting-hint">Procedural sound effects, engine &amp; ambient wind</span>
+          </div>
+          <input type="range" class="setting-slider" id="master-vol-slider" min="0" max="100" value="70">
+        </div>
+
+        <div class="setting-row">
+          <div class="setting-info">
+            <span class="setting-name">CAMERA SENSITIVITY</span>
+            <span class="setting-hint">Mouse orbit and look speed</span>
+          </div>
+          <input type="range" class="setting-slider" id="mouse-sens-slider" min="10" max="50" value="22">
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn-action" id="save-settings-btn">DONE</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- About Modal Dialog -->
+  <div class="modal-backdrop" id="about-modal">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 class="modal-title">ABOUT JAAT-6</h3>
+        <button class="modal-close" id="close-about-btn">&times;</button>
+      </div>
+      <div class="modal-body about-text">
+        <p><strong>JAAT-6</strong> is a GTA-inspired open-world browser action game set in a fictionalized representation of <strong>Hodal, Haryana, India</strong> (Palwal district).</p>
+        <p>Explore the iconic NH-19 highway corridor, rural mustard &amp; wheat farmlands, empty residential sectors, roadside Dhabas, and the eastern Yamuna river dock.</p>
+        
+        <h4 class="about-section-title">UPCOMING CHARACTERS</h4>
+        <p class="about-tags">
+          <span class="tag highlight">Bhumik (Mission Contact)</span>
+          <span class="tag">Labbu</span>
+          <span class="tag">Sumit</span>
+          <span class="tag">Himanshu</span>
+          <span class="tag">Krishn</span>
+          <span class="tag">Sagar</span>
+          <span class="tag highlight">Rickky (White Dog)</span>
+        </p>
+
+        <h4 class="about-section-title">VEHICLES</h4>
+        <p class="about-tags">
+          <span class="tag highlight">Royal Bullet 350 (Playable Now)</span>
+          <span class="tag highlight">BMW Sports Sedan (Playable Now)</span>
+          <span class="tag">Lamborghini</span>
+          <span class="tag">Moonlander (Hill Climb)</span>
+        </p>
+
+        <h4 class="about-section-title">TECH SPECIFICATIONS</h4>
+        <p>Three.js r170 &bull; Vite 5 &bull; Procedural 3D Geometry &bull; Arcade Car &amp; Motorcycle Physics &bull; Web Audio API &bull; 60 FPS Target on NVIDIA MX330.</p>
+      </div>
+      <div class="modal-footer">
+        <button class="btn-action" id="confirm-about-btn">CLOSE</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Mission Briefing Modal Dialog -->
+  <div class="modal-backdrop" id="mission-briefing-modal">
+    <div class="modal-card mission-briefing-card">
+      <div class="modal-header">
+        <div class="mission-briefing-tag">MISSION BRIEFING</div>
+        <button class="modal-close" id="close-briefing-btn">&times;</button>
+      </div>
+      <div class="modal-body">
+        <h3 class="briefing-title" id="briefing-title">THE GREAT ESCAPE</h3>
+        <h4 class="briefing-subtitle" id="briefing-subtitle">HODAL FARMLAND BUFFALO RESCUE</h4>
+        
+        <div class="briefing-speaker-box">
+          <div class="speaker-avatar">👨🏽‍🌾</div>
+          <div class="speaker-content">
+            <span class="speaker-name">BHUMIK (HODAL CHOWK):</span>
+            <p class="briefing-quote" id="briefing-desc">
+              "Bhai! Rival syndicate guards have rounded up our prized Haryana Murrah buffaloes and chained them behind the southern wheat field corral! Infiltrate their enclosure, break the chains, and escape back here to Hodal Chowk. Watch out for their lathis—take the Royal Bullet or BMW if you need a quick getaway!"
+            </p>
+          </div>
+        </div>
+
+        <div class="briefing-details">
+          <div class="briefing-section">
+            <span class="briefing-label">OBJECTIVES:</span>
+            <ul class="briefing-obj-list" id="briefing-obj-list">
+              <li>1. Travel to the southern wheat fields (South-West)</li>
+              <li>2. Locate the guarded buffalo corral</li>
+              <li>3. Approach and unchain all 3 Murrah buffaloes</li>
+              <li>4. Evade patrolling guards or outrun them in a vehicle</li>
+              <li>5. Safely reach the Safe Zone at Hodal Chowk</li>
+            </ul>
+          </div>
+          <div class="briefing-reward-card">
+            <div class="reward-title">COMPLETION REWARDS</div>
+            <div class="reward-values">
+              <span class="reward-pill gold" id="briefing-reward-cash">💵 ₹ 5,000 CASH</span>
+              <span class="reward-pill blue" id="briefing-reward-xp">⭐ +250 XP</span>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn-secondary" id="decline-mission-btn">DECLINE</button>
+        <button class="btn-action btn-blue" id="btn-choose-loadout">🎒 CHOOSE LOADOUT</button>
+        <button class="btn-action btn-gold" id="start-mission-btn">START MISSION</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Weapon Loadout Selection Modal Dialog -->
+  <div class="modal-backdrop" id="weapon-loadout-modal">
+    <div class="modal-card weapon-loadout-card">
+      <div class="modal-header">
+        <div class="loadout-header-tag">WEAPON ARMORY &amp; LOADOUT</div>
+        <button class="modal-close" id="close-loadout-btn">&times;</button>
+      </div>
+      <div class="modal-body loadout-body">
+        <p class="loadout-intro">Equip your primary and secondary weapons before initiating <strong>THE GREAT ESCAPE</strong>.</p>
+        
+        <div class="loadout-slots-container">
+          <!-- Slot 1: Primary Weapon Selection -->
+          <div class="loadout-slot-section">
+            <div class="slot-section-title">
+              <span class="slot-badge">SLOT 1</span>
+              <span>PRIMARY WEAPON (SELECT ONE)</span>
+            </div>
+            <div class="weapons-grid">
+              <!-- Assault Rifle Card -->
+              <div class="weapon-card selected" id="card-assault-rifle" data-weapon-id="assault_rifle">
+                <div class="weapon-card-header">
+                  <span class="wep-name">ASSAULT RIFLE</span>
+                  <span class="wep-class">FULL-AUTO</span>
+                </div>
+                <div class="wep-preview-wrap">
+                  <div class="wep-icon-art">🔫</div>
+                  <div class="wep-cal">7.62x39mm &bull; AK-47 Commando</div>
+                </div>
+                <div class="wep-stats">
+                  <div class="stat-line"><span>DAMAGE</span><div class="stat-bar"><div style="width: 65%;"></div></div><span>30</span></div>
+                  <div class="stat-line"><span>FIRE RATE</span><div class="stat-bar"><div style="width: 85%;"></div></div><span>85</span></div>
+                  <div class="stat-line"><span>RANGE</span><div class="stat-bar"><div style="width: 65%;"></div></div><span>85m</span></div>
+                  <div class="stat-line"><span>CAPACITY</span><div class="stat-bar"><div style="width: 75%;"></div></div><span>30 RDS</span></div>
+                </div>
+                <button class="btn-select-wep active" id="btn-select-ar">EQUIPPED (SLOT 1)</button>
+              </div>
+
+              <!-- Sniper Rifle Card -->
+              <div class="weapon-card" id="card-sniper-rifle" data-weapon-id="sniper_rifle">
+                <div class="weapon-card-header">
+                  <span class="wep-name">SNIPER RIFLE</span>
+                  <span class="wep-class">PRECISION SCOPE</span>
+                </div>
+                <div class="wep-preview-wrap">
+                  <div class="wep-icon-art">🎯</div>
+                  <div class="wep-cal">.338 Lapua &bull; Bolt-Action</div>
+                </div>
+                <div class="wep-stats">
+                  <div class="stat-line"><span>DAMAGE</span><div class="stat-bar"><div style="width: 100%;"></div></div><span>100</span></div>
+                  <div class="stat-line"><span>FIRE RATE</span><div class="stat-bar"><div style="width: 25%;"></div></div><span>25</span></div>
+                  <div class="stat-line"><span>RANGE</span><div class="stat-bar"><div style="width: 100%;"></div></div><span>240m</span></div>
+                  <div class="stat-line"><span>CAPACITY</span><div class="stat-bar"><div style="width: 20%;"></div></div><span>5 RDS</span></div>
+                </div>
+                <button class="btn-select-wep" id="btn-select-sniper">SELECT PRIMARY</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Slot 2: Secondary Weapon Selection -->
+          <div class="loadout-slot-section">
+            <div class="slot-section-title">
+              <span class="slot-badge">SLOT 2</span>
+              <span>SECONDARY SIDEARM</span>
+            </div>
+            <div class="weapons-grid single-col">
+              <!-- Pistol Card -->
+              <div class="weapon-card selected locked-secondary" id="card-pistol" data-weapon-id="pistol">
+                <div class="weapon-card-header">
+                  <span class="wep-name">9MM TACTICAL PISTOL</span>
+                  <span class="wep-class">SEMI-AUTO</span>
+                </div>
+                <div class="wep-preview-wrap">
+                  <div class="wep-icon-art">💥</div>
+                  <div class="wep-cal">9x19mm Parabellum &bull; Standard Sidearm</div>
+                </div>
+                <div class="wep-stats">
+                  <div class="stat-line"><span>DAMAGE</span><div class="stat-bar"><div style="width: 45%;"></div></div><span>35</span></div>
+                  <div class="stat-line"><span>FIRE RATE</span><div class="stat-bar"><div style="width: 50%;"></div></div><span>50</span></div>
+                  <div class="stat-line"><span>RANGE</span><div class="stat-bar"><div style="width: 40%;"></div></div><span>45m</span></div>
+                  <div class="stat-line"><span>CAPACITY</span><div class="stat-bar"><div style="width: 40%;"></div></div><span>15 RDS</span></div>
+                </div>
+                <div class="equipped-badge">EQUIPPED (SLOT 2)</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn-secondary" id="cancel-loadout-btn">BACK</button>
+        <button class="btn-action btn-gold" id="confirm-loadout-btn">CONFIRM LOADOUT</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- In-Game HUD Overlay (Displayed during gameplay) -->
+  <div id="ui-root" class="hud-hidden">
+    <!-- Header -->
+    <header class="hud-header">
+      <div class="brand-badge">
+        <span class="logo-text">JAAT-6</span>
+        <span class="sub-tag">Hodal Open World</span>
+      </div>
+      <div class="hud-stats">
+        <div class="stat-chip player-health-chip" id="player-health-display">
+          <span class="health-icon">❤️</span>
+          <div class="player-hp-bar-wrap">
+            <div class="player-hp-fill" id="player-hp-fill" style="width: 100%;"></div>
+          </div>
+          <span class="player-hp-val" id="player-hp-val">100 HP</span>
+        </div>
+        <div class="stat-chip wallet-chip" id="wallet-display">₹ 0</div>
+        <div class="stat-chip" id="fps-counter">60 FPS</div>
+        <div class="stat-chip" id="time-display">12:00 PM</div>
+      </div>
+    </header>
+
+    <!-- Top Boss Health Bar Overlay -->
+    <div id="boss-hud" class="boss-hud boss-hud-hidden">
+      <div class="boss-header-row">
+        <div class="boss-title-wrap">
+          <span class="boss-icon">🐺</span>
+          <span class="boss-title" id="boss-name">RICKKY – THE WHITE BEAST</span>
+        </div>
+        <div class="boss-phase-badge" id="boss-phase-badge">PHASE 1 • NORMAL</div>
+      </div>
+      <div class="boss-health-bar-container">
+        <div class="boss-health-lag-bar" id="boss-health-lag" style="width: 100%;"></div>
+        <div class="boss-health-fill" id="boss-health-fill" style="width: 100%;"></div>
+      </div>
+      <div class="boss-stats-row">
+        <span class="boss-subtext" id="boss-subtext">TERRITORIAL APEX PREDATOR • BOSS COMBAT ACTIVE</span>
+        <span class="boss-hp-text" id="boss-hp-text">1200 / 1200 HP</span>
+      </div>
+    </div>
+
+    <!-- Fullscreen Player Damage Flash -->
+    <div id="player-damage-flash" class="damage-flash-overlay damage-flash-hidden"></div>
+
+    <!-- Location Banner -->
+    <div class="location-banner">
+      <div class="location-title" id="location-name">HODAL CHOWK – NH-19</div>
+      <div class="location-sub">HARYANA OPEN WORLD</div>
+    </div>
+
+    <!-- Active Mission HUD Card -->
+    <div id="mission-hud-card" class="mission-hud-card mission-card-hidden">
+      <div class="mission-card-header">
+        <span class="mission-tag">MISSION</span>
+        <span class="mission-card-title" id="hud-mission-title">THE GREAT ESCAPE</span>
+      </div>
+      <div class="mission-objective-box">
+        <div class="objective-bullet"></div>
+        <div class="objective-text" id="hud-mission-objective">Travel to the guarded wheat field</div>
+      </div>
+      <div class="mission-progress-bar">
+        <div class="mission-progress-fill" id="hud-mission-progress" style="width: 0%;"></div>
+      </div>
+      <div class="mission-alert-banner alert-hidden" id="hud-mission-alert">
+        ⚠️ GUARDS ALERTED! ESCAPE THE AREA!
+      </div>
+    </div>
+
+    <!-- Floating Interaction Prompt (Vehicle or Mission) -->
+    <div id="interaction-prompt" class="prompt-hidden">
+      <span class="prompt-key">E</span>
+      <span class="prompt-text" id="prompt-label">RIDE ROYAL BULLET</span>
+    </div>
+
+    <!-- Tactical Aiming Crosshair Reticle -->
+    <div id="aim-reticle" class="aim-reticle reticle-hidden">
+      <div class="reticle-dot"></div>
+      <div class="reticle-line line-top"></div>
+      <div class="reticle-line line-bottom"></div>
+      <div class="reticle-line line-left"></div>
+      <div class="reticle-line line-right"></div>
+      <!-- Tactical Hitmarker Indicator -->
+      <div class="hitmarker-wrap" id="reticle-hitmarker">
+        <div class="hitmarker-line hm-tl"></div>
+        <div class="hitmarker-line hm-tr"></div>
+        <div class="hitmarker-line hm-bl"></div>
+        <div class="hitmarker-line hm-br"></div>
+      </div>
+    </div>
+
+    <!-- Target Defeat / Elimination Notification -->
+    <div id="combat-defeat-banner" class="combat-defeat-banner banner-hidden">
+      <div class="defeat-icon">🎯</div>
+      <div class="defeat-text-wrap">
+        <span class="defeat-title" id="defeat-title">GUARD ELIMINATED</span>
+        <span class="defeat-subtitle" id="defeat-subtitle">+100 COMBAT XP</span>
+      </div>
+    </div>
+
+    <!-- Fullscreen Sniper Scope Overlay -->
+    <div id="sniper-scope-overlay" class="sniper-scope-overlay scope-hidden">
+      <div class="scope-vignette"></div>
+      <div class="scope-reticle-circle">
+        <div class="scope-cross-h"></div>
+        <div class="scope-cross-v"></div>
+        <div class="scope-mil-dots"></div>
+        <div class="scope-center-dot"></div>
+        <div class="scope-data-tag scope-zoom-label" id="scope-zoom-tag">MAG: 4X</div>
+        <div class="scope-data-tag scope-range-label">RNG: 240M</div>
+      </div>
+    </div>
+
+    <!-- Footer Controls & Radar -->
+    <footer class="hud-footer">
+      <div class="minimap-container">
+        <canvas id="minimap-canvas" width="140" height="140"></canvas>
+        <span class="minimap-north">N</span>
+      </div>
+
+      <!-- Controls Guide (Switches between on-foot and vehicle driving) -->
+      <div class="controls-card" id="desktop-controls-guide">
+        <div id="controls-on-foot">
+          <div><span class="key-badge">W</span> <span class="key-badge">A</span> <span class="key-badge">S</span> <span class="key-badge">D</span> Move &bull; <span class="key-badge">Shift</span> Sprint</div>
+          <div><span class="key-badge primary-key">Enter</span> / <span class="key-badge">LMB</span> Fire &bull; <span class="key-badge">RMB</span> Aim &bull; <span class="key-badge">R</span> Reload &bull; <span class="key-badge">1</span> <span class="key-badge">2</span> <span class="key-badge">Q</span> Weapons</div>
+          <div><span class="key-badge">E</span> Drive BMW / Ride Bullet / Talk &bull; <span class="key-badge">V</span> Camera View</div>
+        </div>
+        <div id="controls-driving" style="display: none;">
+          <div><span class="key-badge">W</span> Accelerate &bull; <span class="key-badge">S</span> Brake / Reverse</div>
+          <div><span class="key-badge">A</span> <span class="key-badge">D</span> Steer &bull; <span class="key-badge">Space</span> Handbrake</div>
+          <div><span class="key-badge">V</span> Camera (Chase / Cockpit) &bull; <span class="key-badge">H</span> Lights</div>
+          <div><span class="key-badge">E</span> Exit Vehicle</div>
+        </div>
+        <div id="controls-heli" style="display: none;">
+          <div><span class="key-badge">W</span> <span class="key-badge">S</span> Pitch &bull; <span class="key-badge">A</span> <span class="key-badge">D</span> Roll &bull; <span class="key-badge">Q</span> <span class="key-badge">E</span> Yaw</div>
+          <div><span class="key-badge">Space</span> Ascend &bull; <span class="key-badge">Ctrl</span> / <span class="key-badge">C</span> Descend &bull; <span class="key-badge">Shift</span> Boost</div>
+          <div><span class="key-badge primary-key">Enter</span> / <span class="key-badge">LMB</span> Minigun &bull; <span class="key-badge">V</span> Gunner/Chase Cam &bull; <span class="key-badge">F</span> Exit</div>
+        </div>
+      </div>
+
+      <!-- Tactical Weapon Ammo Counter HUD -->
+      <div id="ammo-hud" class="ammo-hud">
+        <div class="weapon-slot-pills">
+          <div class="slot-pill active" id="slot-primary-pill">1 PRIMARY</div>
+          <div class="slot-pill" id="slot-secondary-pill">2 PISTOL</div>
+        </div>
+        <div class="ammo-main-box">
+          <div class="weapon-name-display" id="ammo-weapon-name">ASSAULT RIFLE</div>
+          <div class="ammo-digits">
+            <span class="ammo-current" id="ammo-clip">30</span>
+            <span class="ammo-slash">/</span>
+            <span class="ammo-reserve" id="ammo-reserve">150</span>
+          </div>
+        </div>
+        <div class="ammo-status-indicator" id="ammo-status-indicator" style="display: none;">RELOADING</div>
+        <div class="ammo-reload-bar">
+          <div class="ammo-reload-fill" id="ammo-reload-fill" style="width: 100%;"></div>
+        </div>
+      </div>
+
+      <!-- Vehicle Digital Dashboard HUD -->
+      <div id="vehicle-hud" class="vehicle-hud-hidden">
+        <div class="hud-top-bar">
+          <span class="vehicle-title" id="vehicle-name">BMW M-SPORT SEDAN</span>
+          <div class="gear-selector-strip" id="gear-selector-strip">
+            <span class="gear-pos active" id="pos-p">P</span>
+            <span class="gear-pos" id="pos-r">R</span>
+            <span class="gear-pos" id="pos-n">N</span>
+            <span class="gear-pos" id="pos-d">D</span>
+          </div>
+        </div>
+
+        <div class="speed-readout">
+          <div class="speed-number-wrap">
+            <span class="speed-number" id="speed-value">0</span>
+            <span class="speed-unit">KM/H</span>
+          </div>
+          <div class="gear-indicator-box">
+            <span class="gear-badge" id="gear-value">P</span>
+          </div>
+        </div>
+
+        <!-- Dynamic Tachometer / Speed Progress Track -->
+        <div class="speed-bar-track">
+          <div class="speed-bar-progress" id="speed-bar-fill"></div>
+        </div>
+
+        <div class="hud-bottom-bar">
+          <span class="vehicle-badge" id="vehicle-status">PARKED</span>
+          <span class="cam-indicator-badge" id="cam-view-badge">🎥 CHASE</span>
+        </div>
+      </div>
+
+      <!-- Helicopter Digital Tactical Flight HUD -->
+      <div id="heli-hud" class="vehicle-hud-hidden heli-hud">
+        <div class="hud-top-bar">
+          <span class="vehicle-title" id="heli-name">MILITARY UTILITY HELICOPTER (H-60)</span>
+          <div class="heli-status-badge" id="heli-status-badge">GROUNDED</div>
+        </div>
+
+        <div class="heli-readouts-grid">
+          <div class="heli-metric-card">
+            <span class="heli-metric-lbl">AIRSPEED</span>
+            <div class="speed-number-wrap">
+              <span class="speed-number heli-num" id="heli-speed-value">0</span>
+              <span class="speed-unit">KM/H</span>
+            </div>
+          </div>
+          <div class="heli-metric-card">
+            <span class="heli-metric-lbl">ALTITUDE</span>
+            <div class="speed-number-wrap">
+              <span class="speed-number heli-num" id="heli-alt-value">0.0</span>
+              <span class="speed-unit">M</span>
+            </div>
+          </div>
+          <div class="heli-metric-card">
+            <span class="heli-metric-lbl">MINIGUN AMMO</span>
+            <div class="speed-number-wrap">
+              <span class="speed-number heli-ammo-num" id="heli-ammo-value">500</span>
+              <span class="speed-unit">/500</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Rotor RPM Bar -->
+        <div class="heli-rpm-wrap">
+          <div class="heli-rpm-label-row">
+            <span>TURBINE &amp; ROTOR RPM</span>
+            <span id="heli-rotor-pct">0%</span>
+          </div>
+          <div class="speed-bar-track">
+            <div class="speed-bar-progress heli-rpm-fill" id="heli-rotor-fill" style="width: 0%;"></div>
+          </div>
+        </div>
+
+        <!-- Terrain Proximity Warning Alert -->
+        <div id="heli-terrain-warning" class="heli-warning-box alert-hidden">
+          ⚠️ LOW ALTITUDE - PULL UP
+        </div>
+
+        <div class="hud-bottom-bar">
+          <span class="vehicle-badge heli-badge">AVIONICS ONLINE</span>
+          <span class="cam-indicator-badge" id="heli-cam-badge">🎥 CHASE (V TOGGLE)</span>
+        </div>
+
+        <div class="heli-debug-bar" id="heli-debug-bar">
+          VEHICLE: HELICOPTER &bull; INPUT: ACTIVE &bull; FLIGHT: RUNNING
+        </div>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Mission Passed Cinematic Overlay -->
+  <div class="mission-outcome-overlay outcome-hidden" id="mission-passed-overlay">
+    <div class="outcome-card passed-card">
+      <div class="outcome-badge">HODAL HERO</div>
+      <div class="outcome-banner banner-passed">MISSION PASSED</div>
+      <div class="outcome-mission-title" id="passed-mission-title">THE GREAT ESCAPE</div>
+      <div class="outcome-tagline">ALL MURRAH BUFFALOES SAFELY LIBERATED</div>
+      <div class="outcome-rewards-box">
+        <div class="reward-pill gold" id="passed-cash-reward">💵 + ₹ 5,000 CASH</div>
+        <div class="reward-pill blue" id="passed-xp-reward">⭐ + 250 XP</div>
+      </div>
+      <button class="btn-action btn-gold outcome-btn" id="passed-continue-btn">COLLECT REWARD &amp; CONTINUE</button>
+    </div>
+  </div>
+
+  <!-- Mission Failed Cinematic Overlay -->
+  <div class="mission-outcome-overlay outcome-hidden" id="mission-failed-overlay">
+    <div class="outcome-card failed-card">
+      <div class="outcome-badge badge-danger">BUSTED</div>
+      <div class="outcome-banner banner-failed">MISSION FAILED</div>
+      <div class="outcome-reason" id="failed-reason">You were caught by the farmland guards!</div>
+      <div class="outcome-actions">
+        <button class="btn-secondary" id="failed-abandon-btn">ABANDON</button>
+        <button class="btn-action btn-danger" id="failed-retry-btn">RETRY MISSION</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Mission 3: Grand Hodal Racing Championship Vehicle Selection Modal -->
+  <div class="modal-backdrop" id="racing-vehicle-modal">
+    <div class="modal-card racing-modal-card">
+      <div class="modal-header">
+        <div class="modal-title-wrap">
+          <span class="modal-tag cyan-tag">HODAL SPEEDWAY</span>
+          <h2 class="modal-title">CHOOSE YOUR MACHINE</h2>
+        </div>
+        <button class="modal-close" id="close-racing-modal-btn">&times;</button>
+      </div>
+      <div class="modal-body">
+        <p class="loadout-intro">Select your vehicle category for the <strong>GRAND HODAL RACING CHAMPIONSHIP</strong>.</p>
+        <div class="racing-vehicles-grid">
+          <!-- Machine 1: BMW M-Sport -->
+          <div class="race-vehicle-card selected" id="card-race-car" data-category="CAR">
+            <div class="vehicle-card-badge">CARS CATEGORY</div>
+            <div class="vehicle-card-title">BMW M-SPORT SEDAN</div>
+            <div class="vehicle-card-preview">🏎️</div>
+            <div class="vehicle-stats-list">
+              <div class="stat-line"><span>TOP SPEED</span><div class="stat-bar"><div style="width: 95%;"></div></div><span>180 KM/H</span></div>
+              <div class="stat-line"><span>ACCELERATION</span><div class="stat-bar"><div style="width: 85%;"></div></div><span>HIGH</span></div>
+              <div class="stat-line"><span>HANDLING</span><div class="stat-bar"><div style="width: 80%;"></div></div><span>STABLE</span></div>
+              <div class="stat-line"><span>SPECIAL</span><div class="stat-bar"><div style="width: 90%;"></div></div><span>6-SPEED DRIFT</span></div>
+            </div>
+            <button class="btn-select-machine active" id="btn-select-race-car">EQUIPPED (CAR)</button>
+          </div>
+
+          <!-- Machine 2: Royal Bullet 350 -->
+          <div class="race-vehicle-card" id="card-race-bike" data-category="MOTORCYCLE">
+            <div class="vehicle-card-badge">MOTORCYCLES</div>
+            <div class="vehicle-card-title">ROYAL BULLET 350</div>
+            <div class="vehicle-card-preview">🏍️</div>
+            <div class="vehicle-stats-list">
+              <div class="stat-line"><span>TOP SPEED</span><div class="stat-bar"><div style="width: 70%;"></div></div><span>105 KM/H</span></div>
+              <div class="stat-line"><span>ACCELERATION</span><div class="stat-bar"><div style="width: 95%;"></div></div><span>VERY HIGH</span></div>
+              <div class="stat-line"><span>CORNERING</span><div class="stat-bar"><div style="width: 90%;"></div></div><span>AGILE LEAN</span></div>
+              <div class="stat-line"><span>SPECIAL</span><div class="stat-bar"><div style="width: 85%;"></div></div><span>DESI THUMP</span></div>
+            </div>
+            <button class="btn-select-machine" id="btn-select-race-bike">SELECT BULLET</button>
+          </div>
+
+          <!-- Machine 3: Rescued Murrah Buffalo -->
+          <div class="race-vehicle-card" id="card-race-buffalo" data-category="BUFFALO">
+            <div class="vehicle-card-badge gold-badge">SPECIAL CATEGORY</div>
+            <div class="vehicle-card-title">MURRAH BUFFALO</div>
+            <div class="vehicle-card-preview">🐂</div>
+            <div class="vehicle-stats-list">
+              <div class="stat-line"><span>TOP SPEED</span><div class="stat-bar"><div style="width: 45%;"></div></div><span>48 KM/H</span></div>
+              <div class="stat-line"><span>TORQUE</span><div class="stat-bar"><div style="width: 100%;"></div></div><span>EXTREME</span></div>
+              <div class="stat-line"><span>STAMINA</span><div class="stat-bar"><div style="width: 95%;"></div></div><span>UNSTOPPABLE</span></div>
+              <div class="stat-line"><span>SPECIAL</span><div class="stat-bar"><div style="width: 95%;"></div></div><span>DESI SPRINT</span></div>
+            </div>
+            <button class="btn-select-machine" id="btn-select-race-buffalo">SELECT BUFFALO</button>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn-secondary" id="cancel-racing-modal-btn">CANCEL</button>
+        <button class="btn-action btn-cyan" id="confirm-racing-modal-btn">CONFIRM &amp; START RACE</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Live Championship Racing HUD -->
+  <div id="racing-hud" class="racing-hud racing-hud-hidden">
+    <div class="race-hud-card race-pos-card">
+      <span class="race-hud-label">POSITION</span>
+      <div class="race-pos-display">
+        <span class="race-pos-big" id="racing-pos-num">1</span>
+        <span class="race-pos-total">/ 8</span>
+      </div>
+    </div>
+
+    <div class="race-hud-card race-lap-card">
+      <span class="race-hud-label">LAP</span>
+      <div class="race-lap-display">
+        <span class="race-lap-current" id="racing-lap-num">1</span>
+        <span class="race-lap-slash">/</span>
+        <span class="race-lap-total">3</span>
+      </div>
+    </div>
+
+    <div class="race-hud-card race-time-card">
+      <span class="race-hud-label">TIME</span>
+      <div class="race-time-val" id="racing-timer-val">00:00.00</div>
+      <div class="race-best-lap-row">
+        <span>BEST:</span>
+        <span id="racing-best-lap-val">--:--.--</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Big Race Starting Countdown Overlay (3, 2, 1, GO!) -->
+  <div id="race-countdown-overlay" class="race-countdown-overlay countdown-hidden">
+    <div class="countdown-text" id="race-countdown-text">3</div>
+  </div>
+
+  <!-- Race Results & Podium Modal -->
+  <div class="mission-outcome-overlay outcome-hidden" id="race-results-overlay">
+    <div class="outcome-card results-card">
+      <div class="outcome-badge cyan-badge" id="race-results-badge">PODIUM FINISH</div>
+      <div class="outcome-banner banner-passed" id="race-results-banner">CHAMPIONSHIP COMPLETED</div>
+      <div class="race-finish-pos-wrap">
+        <span class="race-finish-rank-text" id="race-finish-rank-text">1ST PLACE</span>
+        <span class="race-trophy-icon" id="race-trophy-icon">🏆</span>
+      </div>
+      <div class="race-timing-summary">
+        <div>TOTAL TIME: <strong id="results-total-time">01:45.32</strong></div>
+        <div>BEST LAP: <strong id="results-best-lap">00:34.12</strong></div>
+      </div>
+      <div class="outcome-rewards-box">
+        <div class="reward-pill gold" id="race-reward-cash">💵 + ₹ 15,000 CASH</div>
+        <div class="reward-pill blue" id="race-reward-xp">⭐ + 750 XP</div>
+      </div>
+      <button class="btn-action btn-cyan outcome-btn" id="race-results-continue-btn">CLAIM REWARD &amp; CONTINUE</button>
+    </div>
+  </div>
+
+  <!-- Mobile On-Screen Controls -->
+  <div id="mobile-controls">
+    <!-- Right-side Touch Drag Area for Camera Look & Aiming -->
+    <div class="touch-look-zone" id="touch-look-zone"></div>
+
+    <!-- Virtual Analog Joystick for Movement & Directional Control -->
+    <div class="touch-stick-zone" id="joystick-zone">
+      <div class="touch-stick-base"></div>
+      <div class="touch-stick-knob" id="joystick-knob"></div>
+    </div>
+    
+    <!-- Mobile Combat Buttons (Aim, Fire, Reload, Switch, Zoom) -->
+    <div class="touch-combat-group" id="touch-combat-group">
+      <div class="touch-btn touch-btn-aim" id="btn-combat-aim">AIM</div>
+      <div class="touch-btn touch-btn-fire" id="btn-combat-fire">
+        <span class="btn-fire-icon">🔥</span>
+        <span class="btn-fire-text">FIRE</span>
+      </div>
+      <div class="touch-btn touch-btn-reload" id="btn-combat-reload">
+        <span class="btn-reload-icon">🔄</span>
+        <span class="btn-reload-text">RELOAD</span>
+      </div>
+      <div class="touch-btn touch-btn-switch" id="btn-combat-switch">SWITCH</div>
+      <div class="touch-btn touch-btn-zoom" id="btn-combat-zoom" style="display: none;">ZOOM</div>
+    </div>
+
+    <!-- Mobile On-Foot Action Buttons (Jump, Run, Cam, Interact) -->
+    <div class="touch-action-buttons" id="touch-action-buttons">
+      <!-- Mount/Dismount / Objective / Talk interaction button -->
+      <div class="touch-btn touch-btn-interact" id="btn-interact" style="display: none;">RIDE</div>
+      <div class="touch-btn" id="btn-cam-toggle">CAM</div>
+      <div class="touch-btn" id="btn-jump">JUMP</div>
+      <div class="touch-btn" id="btn-sprint">RUN</div>
+    </div>
+
+    <!-- Mobile Dedicated Ground Vehicle Driving Controls (Car, Motorcycle, Buffalo) -->
+    <div id="mobile-vehicle-controls" class="mobile-vehicle-overlay" style="display: none;">
+      <div class="vehicle-pedals-cluster">
+        <div class="touch-btn touch-btn-gas" id="btn-vehicle-gas">
+          <span class="btn-pedal-icon">▲</span>
+          <span class="btn-pedal-text">GAS</span>
+        </div>
+        <div class="touch-btn touch-btn-brake" id="btn-vehicle-brake">
+          <span class="btn-pedal-icon">▼</span>
+          <span class="btn-pedal-text">BRAKE</span>
+        </div>
+        <div class="touch-btn touch-btn-handbrake" id="btn-vehicle-handbrake">STOP</div>
+      </div>
+      <div class="vehicle-utility-cluster">
+        <div class="touch-btn touch-btn-veh-cam" id="btn-vehicle-cam">🎥 CAM</div>
+        <div class="touch-btn touch-btn-veh-lights" id="btn-vehicle-lights">💡 LIGHTS</div>
+        <div class="touch-btn touch-btn-veh-exit" id="btn-vehicle-exit">🚪 EXIT</div>
+      </div>
+    </div>
+
+    <!-- Mobile Dedicated Helicopter Flight Controls -->
+    <div id="mobile-flight-controls" class="mobile-flight-overlay" style="display: none;">
+      <div class="flight-left-cluster">
+        <div class="touch-btn touch-btn-flight" id="btn-heli-ascend">⬆️ ASCEND</div>
+        <div class="touch-btn touch-btn-flight" id="btn-heli-descend">⬇️ DESCEND</div>
+        <div class="touch-btn touch-btn-flight" id="btn-heli-yaw-l">↶ YAW L</div>
+        <div class="touch-btn touch-btn-flight" id="btn-heli-yaw-r">↷ YAW R</div>
+      </div>
+      <div class="flight-right-cluster">
+        <div class="touch-btn touch-btn-heli-fire" id="btn-heli-fire">
+          <span class="btn-fire-icon">💥</span>
+          <span class="btn-fire-text">FIRE</span>
+        </div>
+        <div class="touch-btn touch-btn-flight touch-btn-heli-cam" id="btn-heli-cam">🎥 CAM</div>
+        <div class="touch-btn touch-btn-flight touch-btn-heli-exit" id="btn-heli-exit">🚪 EXIT</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Entry Script -->
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
