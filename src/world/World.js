@@ -16,6 +16,7 @@ import { SchoolDistrict } from './SchoolDistrict.js';
 import { SportsComplex } from './SportsComplex.js';
 import { ClubZone } from './ClubZone.js';
 import { SwimmingPoolZone } from './SwimmingPoolZone.js';
+import { CasinoZone } from './CasinoZone.js';
 
 /**
  * World aggregates all procedural environmental components into a cohesive
@@ -87,6 +88,10 @@ export class World {
     // 16. Hodal Royal Oasis Resort Swimming Pool (X: 65, Z: 135)
     this.swimmingPoolZone = new SwimmingPoolZone(this.scene);
     this.buildings.colliders.push(...this.swimmingPoolZone.getColliders());
+
+    // 17. CASA TOPKA Luxury Casino & VIP Gaming Lounge (X: -145, Z: 125)
+    this.casinoZone = new CasinoZone(this.scene);
+    this.buildings.colliders.push(...this.casinoZone.getColliders());
   }
 
   initHelipad(cx, cz) {
@@ -201,6 +206,9 @@ export class World {
     if (this.swimmingPoolZone) {
       this.swimmingPoolZone.update(delta, player, audioManager, hud);
     }
+    if (this.casinoZone) {
+      this.casinoZone.update(delta, player, audioManager, hud);
+    }
   }
 
   /**
@@ -287,5 +295,9 @@ export class World {
 
   getSwimmingPoolZone() {
     return this.swimmingPoolZone;
+  }
+
+  getCasinoZone() {
+    return this.casinoZone;
   }
 }
