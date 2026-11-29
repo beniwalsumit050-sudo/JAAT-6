@@ -14,6 +14,9 @@ import { NPCManager } from './entities/NPCManager.js';
 import { ActivityManager } from './world/ActivityManager.js';
 import { PoliceManager } from './entities/PoliceManager.js';
 import { VehicleTakeoverManager } from './entities/VehicleTakeoverManager.js';
+import { CasinoGameEngine } from './core/CasinoGameEngine.js';
+import { CasinoUI } from './ui/CasinoUI.js';
+import { MissionSelectUI } from './ui/MissionSelectUI.js';
 
 /**
  * JAAT-6: Hodal Open World (Milestone 4.1: Weapon & Pre-Mission Loadout System)
@@ -105,6 +108,29 @@ function initGame() {
   const missionManager = new MissionManager(engine.scene, world);
   hud.updateWallet(missionManager.cash);
 
+  // 9B. CASA TOPKA Casino Engine & Free Mission Selection UI
+  const casinoZone = world.getCasinoZone();
+  const casinoEngine = new CasinoGameEngine(missionManager, audioManager);
+  const casinoUI = new CasinoUI(casinoEngine, missionManager, audioManager, hud);
+  const missionSelectUI = new MissionSelectUI(missionManager, audioManager, player, hud);
+
+  // Bind Header & World Map Mission Select Buttons
+  const headerMissionBtn = document.getElementById('btn-open-missions');
+  if (headerMissionBtn) {
+    headerMissionBtn.addEventListener('click', () => {
+      audioManager.playConfirm();
+      missionSelectUI.toggle();
+    });
+  }
+  const mapMissionBtn = document.getElementById('map-btn-open-missions');
+  if (mapMissionBtn) {
+    mapMissionBtn.addEventListener('click', () => {
+      audioManager.playConfirm();
+      hud.closeWorldMap();
+      missionSelectUI.open();
+    });
+  }
+
   // Expose global debug & QA testing handles for automated verification
   window.THREE = THREE;
   window.__JAAT6 = {
@@ -114,6 +140,10 @@ function initGame() {
     cameraController,
     world,
     missionManager,
+    casinoZone,
+    casinoEngine,
+    casinoUI,
+    missionSelectUI,
     helicopter,
     bmw,
     motorcycle,
