@@ -230,11 +230,45 @@ export class MissionManager {
   }
 
   isMissionUnlocked(id) {
-    if (id === 'buffalo_rescue') return true;
-    if (id === 'rickky_boss') return this.completedMissions.includes('buffalo_rescue');
-    if (id === 'racing_championship') return true;
-    if (id === 'school_takeover') return this.completedMissions.includes('racing_championship') || this.debugUnlockAll;
+    // JAAT-6 Free Mission Access: ALL missions are 100% unlocked and freely playable immediately in any order.
     return true;
+  }
+
+  /**
+   * Return comprehensive list of all registered missions for the Free Mission Selection Menu
+   */
+  getAllMissionsList() {
+    const list = [];
+    for (const mission of this.missions.values()) {
+      const isCompleted = this.completedMissions.includes(mission.id);
+      const isActive = this.activeMission && this.activeMission.id === mission.id;
+      list.push({
+        id: mission.id,
+        title: mission.title,
+        subtitle: mission.subtitle || 'Open World Mission',
+        description: mission.description || '',
+        rewardCash: mission.rewardCash || 1000,
+        rewardXp: mission.rewardXp || 100,
+        isCompleted: isCompleted,
+        isActive: isActive,
+        status: isActive ? 'ACTIVE' : (isCompleted ? 'COMPLETED' : 'AVAILABLE'),
+        contactName: mission.contactName || 'Mission Contact',
+        locationName: mission.locationName || 'Hodal, Haryana',
+        startPos: mission.startPos ? { x: mission.startPos.x, y: mission.startPos.y, z: mission.startPos.z } : null
+      });
+    }
+    return list;
+  }
+
+  /**
+   * Safely switch missions without leaving broken state or duplicate entities
+   */
+  switchMission(id, audioManager = null) {
+    if (this.activeMission) {
+      this.activeMission.reset();
+      this.activeMission = null;
+    }
+    return this.startMission(id, audioManager);
   }
 
   /**
