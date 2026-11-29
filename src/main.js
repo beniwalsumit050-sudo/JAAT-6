@@ -510,6 +510,7 @@ function initGame() {
         const nearbyNPC = !activeVehicle ? npcManager.getClosestInteractable(player.position, 3.2) : null;
 
         // Landmark & Recreational Facility Proximity
+        const casinoTrigger = casinoZone?.getNearbyTrigger(player.position);
         const templeZone = world.getTempleZone?.();
         const isNearMandirBell = templeZone && player.position.distanceTo(templeZone.bellWorldPos) < 3.2;
         const isNearMandirPrayer = templeZone && player.position.distanceTo(templeZone.prayerSpot) < 3.0;
@@ -537,6 +538,17 @@ function initGame() {
         if (objectiveInteraction) {
           hud.setInteractionPrompt(true, objectiveInteraction.label);
           mobileControls.setInteractButton(true, 'RELEASE');
+        } else if (casinoTrigger) {
+          if (casinoTrigger.type === 'ELENA') {
+            hud.setInteractionPrompt(true, 'TALK TO ELENA: CASA TOPKA CASINO (E / TAP)');
+            mobileControls.setInteractButton(true, 'ELENA');
+          } else if (casinoTrigger.type === 'VIP_LOUNGE') {
+            hud.setInteractionPrompt(true, 'ENTER VIP LOUNGE / COLLECT REWARDS (E / TAP)');
+            mobileControls.setInteractButton(true, 'VIP');
+          } else {
+            hud.setInteractionPrompt(true, `PLAY ${casinoTrigger.name.toUpperCase()} (E / TAP)`);
+            mobileControls.setInteractButton(true, 'PLAY');
+          }
         } else if (isNearMandirBell) {
           hud.setInteractionPrompt(true, 'RING MANDIR BELL (E / TAP)');
           mobileControls.setInteractButton(true, 'BELL');
@@ -568,20 +580,14 @@ function initGame() {
           hud.setInteractionPrompt(true, 'RIDE MURRAH BUFFALO');
           mobileControls.setInteractButton(true, 'RIDE');
         } else if (availableMission) {
-          const contactName = availableMission.id === 'rickky_boss'
+          const contactName = availableMission.contactName || (availableMission.id === 'rickky_boss'
             ? 'KRISHN'
             : (availableMission.id === 'racing_championship'
               ? 'HIMANSHU'
-              : (availableMission.id === 'school_takeover' ? 'SAGAR' : 'BHUMIK'));
+              : (availableMission.id === 'school_takeover' ? 'SAGAR' : 'BHUMIK')));
 
-          const isLocked = availableMission.id === 'school_takeover' && !missionManager.isMissionUnlocked('school_takeover');
-          if (isLocked) {
-            hud.setInteractionPrompt(true, `TALK TO SAGAR: [LOCKED] COMPLETE MISSION 3 FIRST`);
-            mobileControls.setInteractButton(true, 'LOCKED');
-          } else {
-            hud.setInteractionPrompt(true, `TALK TO ${contactName}: ${availableMission.title}`);
-            mobileControls.setInteractButton(true, 'MISSION');
-          }
+          hud.setInteractionPrompt(true, `TALK TO ${contactName.toUpperCase()}: ${availableMission.title}`);
+          mobileControls.setInteractButton(true, 'MISSION');
         } else if (nearbyNPC) {
           hud.setInteractionPrompt(true, `TALK TO ${nearbyNPC.name.toUpperCase()} [E]`);
           mobileControls.setInteractButton(true, 'TALK');
@@ -594,6 +600,28 @@ function initGame() {
         if (interactTriggered) {
           if (objectiveInteraction) {
             missionManager.interactObjective(objectiveInteraction, audioManager);
+          } else if (casinoTrigger) {
+            audioManager.playConfirm();
+            if (casinoTrigger.type === 'ELENA') {
+              const casinoMission = missionManager.getMission('the_casino_mission');
+              if (casinoMission && casinoMission.status !== 'ACTIVE') {
+                hud.showMissionBriefing(casinoMission, () => {
+                  missionManager.switchMission('the_casino_mission', audioManager);
+                }, () => {});
+              } else {
+                hud.showNPCDialogue('ELENA (FLOOR MANAGER)', 'Welcome to CASA TOPKA! Play the table games or slots on the gaming floor, score a major win, and visit the private VIP lounge.');
+              }
+            } else if (casinoTrigger.type === 'VIP_LOUNGE') {
+              const casinoMission = missionManager.getMission('the_casino_mission');
+              if (casinoMission && casinoMission.status === 'ACTIVE' && casinoMission.objectives[2].isCompleted && casinoMission.objectives[3].isCompleted) {
+                casinoMission.completeObjective(4);
+                casinoMission.complete();
+              } else {
+                hud.showNPCDialogue('VIP HIGH-ROLLER LOUNGE', 'Exclusive access granted. Luxury hospitality and private bar service at your command.');
+              }
+            } else {
+              casinoUI.open(casinoTrigger.type);
+            }
           } else if (isNearMandirBell) {
             templeZone.ringBell(audioManager, hud);
           } else if (isNearMandirPrayer) {
