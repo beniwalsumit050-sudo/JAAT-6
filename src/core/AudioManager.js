@@ -1818,6 +1818,5 @@ export class AudioManager {
       setTimeout(() => this.playChipsCollect(), 450);
     } catch (_) {}
   }
-  }
 }
 
