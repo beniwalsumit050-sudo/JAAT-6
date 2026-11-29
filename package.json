@@ -6,12 +6,15 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "sync": "node scripts/git-sync-watcher.js --once",
+    "sync:watch": "node scripts/git-sync-watcher.js"
   },
   "dependencies": {
     "three": "^0.170.0"
   },
   "devDependencies": {
+    "puppeteer-core": "^25.19.0",
     "vite": "^5.4.10"
   }
 }

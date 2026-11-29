@@ -100,9 +100,35 @@
         <div class="setting-row">
           <div class="setting-info">
             <span class="setting-name">MASTER AUDIO</span>
-            <span class="setting-hint">Procedural sound effects, engine &amp; ambient wind</span>
+            <span class="setting-hint">Master volume level for all game output</span>
           </div>
-          <input type="range" class="setting-slider" id="master-vol-slider" min="0" max="100" value="70">
+          <div class="setting-control-group">
+            <input type="range" class="setting-slider" id="master-vol-slider" min="0" max="100" value="70">
+            <span class="setting-val-tag" id="master-vol-val">70%</span>
+          </div>
+        </div>
+
+        <div class="setting-row">
+          <div class="setting-info">
+            <span class="setting-name">BACKGROUND MUSIC (BGM)</span>
+            <span class="setting-hint">Default 70% audio mix &bull; Continuous playback</span>
+          </div>
+          <div class="setting-control-group">
+            <input type="range" class="setting-slider" id="music-vol-slider" min="0" max="100" value="70">
+            <span class="setting-val-tag" id="music-vol-val">70%</span>
+            <button class="btn-mute-toggle" id="music-mute-btn" type="button">🔊 ON</button>
+          </div>
+        </div>
+
+        <div class="setting-row">
+          <div class="setting-info">
+            <span class="setting-name">SOUND EFFECTS &amp; ENGINES</span>
+            <span class="setting-hint">Default 30% audio mix &bull; Vehicle engines, combat, ambient</span>
+          </div>
+          <div class="setting-control-group">
+            <input type="range" class="setting-slider" id="sfx-vol-slider" min="0" max="100" value="30">
+            <span class="setting-val-tag" id="sfx-vol-val">30%</span>
+          </div>
         </div>
 
         <div class="setting-row">
@@ -696,6 +722,77 @@
       </div>
       <button class="btn-action btn-cyan outcome-btn" id="race-results-continue-btn">CLAIM REWARD &amp; CONTINUE</button>
     </div>
+  </div>
+
+  <!-- Full-Screen Interactive World Map Modal -->
+  <div id="fullscreen-map-modal" class="fullscreen-map-modal modal-hidden">
+    <div class="map-window">
+      <!-- Header bar with Title, Coordinates, and Close -->
+      <div class="map-header">
+        <div class="map-title-group">
+          <span class="map-badge">DISTRICT PALWAL</span>
+          <h2 class="map-title">🗺️ HODAL WORLD MAP</h2>
+        </div>
+        <div class="map-telemetry">
+          <div class="telemetry-pill">
+            <span class="telemetry-label">ZONE:</span>
+            <span class="telemetry-value" id="map-loc-label">HODAL CHOWK</span>
+          </div>
+          <div class="telemetry-pill">
+            <span class="telemetry-label">GPS:</span>
+            <span class="telemetry-value" id="map-coords-label">X: 0.0, Z: 0.0</span>
+          </div>
+          <div class="telemetry-pill">
+            <span class="telemetry-label">HEADING:</span>
+            <span class="telemetry-value" id="map-heading-label">0° N</span>
+          </div>
+        </div>
+        <button class="map-close-btn" id="close-map-btn" aria-label="Close Map">✕</button>
+      </div>
+
+      <!-- Main Interactive Canvas Viewport -->
+      <div class="map-canvas-container" id="map-canvas-container">
+        <canvas id="fullscreen-map-canvas"></canvas>
+
+        <!-- Floating Map Navigation Bar -->
+        <div class="map-toolbar">
+          <button class="map-tool-btn" id="map-btn-zoom-in" title="Zoom In (+)">➕ ZOOM IN</button>
+          <button class="map-tool-btn" id="map-btn-zoom-out" title="Zoom Out (-)">➖ ZOOM OUT</button>
+          <button class="map-tool-btn" id="map-btn-recenter" title="Center on Player">📍 CENTER</button>
+          <button class="map-tool-btn" id="map-btn-fit" title="Fit Entire District">🌐 OVERVIEW</button>
+        </div>
+
+        <!-- Floating Tactical Legend -->
+        <div class="map-legend">
+          <span class="legend-item"><span class="legend-swatch legend-player"></span> YOU</span>
+          <span class="legend-item"><span class="legend-swatch legend-mission"></span> MISSIONS</span>
+          <span class="legend-item"><span class="legend-swatch legend-vehicle"></span> VEHICLES</span>
+          <span class="legend-item"><span class="legend-swatch legend-highway"></span> NH-19</span>
+          <span class="legend-item"><span class="legend-swatch legend-water"></span> WATERWAYS</span>
+          <span class="legend-item"><span class="legend-swatch legend-village"></span> VILLAGES</span>
+        </div>
+      </div>
+
+      <!-- Footer Help Bar -->
+      <div class="map-footer">
+        <span class="map-hint desktop-hint">Drag mouse to pan &bull; Scroll wheel to zoom &bull; Press ESC or M to close</span>
+        <span class="map-hint mobile-hint">Drag with one thumb to pan &bull; Pinch to zoom &bull; Tap ✕ to close</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Dynamic Camera Mode Indicator Toast -->
+  <div id="camera-mode-toast">
+    <span class="cam-icon">📷</span> <span class="cam-label">CAMERA:</span> <span class="cam-mode">SHOULDER-LEVEL</span>
+  </div>
+
+  <!-- Ambient NPC Dialogue Box -->
+  <div id="npc-dialogue-modal">
+    <div class="npc-dialogue-header">
+      <span class="npc-speaker-badge">💬 HODAL CITIZEN</span>
+      <span class="npc-subtext">Hodal Resident</span>
+    </div>
+    <div class="npc-dialogue-body">"Ram Ram bhai!"</div>
   </div>
 
   <!-- Mobile On-Screen Controls -->
