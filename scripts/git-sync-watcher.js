@@ -20,7 +20,7 @@ const PROJECT_ROOT = path.resolve(__dirname, '..');
 
 const LOG_FILE = path.join(__dirname, 'git-sync.log');
 const STATUS_FILE = path.join(__dirname, 'git-sync-status.json');
-const PID_FILE = path.join(__dirname, '.git-sync.pid');
+const PID_FILE = path.join(__dirname, 'git-sync.pid');
 
 const DEBOUNCE_MS = 15000; // 15 seconds quiet period after last change
 const REMOTE_NAME = 'origin';
@@ -49,7 +49,7 @@ const IGNORED_PATTERNS = [
   /[\\/]qa_evidence([\\/]|$)/i,
   /[\\/]scripts[\\/].*\.log$/i,
   /[\\/]scripts[\\/].*\.json$/i,
-  /[\\/]scripts[\\/]\.git-sync\.pid$/i,
+  /[\\/]scripts[\\/]git-sync\.pid$/i,
   /\.env(\..+)?$/i,
   /\.tmp$/i,
   /\.log$/i
@@ -305,8 +305,12 @@ function startWatcher() {
     message: 'Active and watching JAAT-6 files for modifications.'
   });
 
+  // Keep event loop alive
+  const heartbeat = setInterval(() => {}, 1000 * 60 * 60);
+
   // Handle clean exit
   const cleanExit = () => {
+    clearInterval(heartbeat);
     log('Stopping JAAT-6 Auto-Sync Watcher...');
     try {
       if (fs.existsSync(PID_FILE)) fs.unlinkSync(PID_FILE);

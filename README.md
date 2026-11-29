@@ -182,8 +182,29 @@ Built with **Three.js + Vite + Modern ES6 JavaScript**, optimized for 60 FPS per
 npm run dev
 ```
 Open your browser and navigate to:
-**`http://localhost:3000`**
+**`http://localhost:5173`**
 
-To test from a mobile device on the same local Wi-Fi:
-**`http://192.168.1.33:3000`**
+---
+
+## 🔄 Automated Git & Netlify Deployment Workflow
+
+JAAT-6 includes an automated, debounced Git sync service that monitors file changes and safely pushes to GitHub:
+
+```bash
+# 1. Start the auto-sync watcher
+start_git_sync.bat    # Or: npm run sync:watch
+
+# 2. Check live status and recent commits
+status_git_sync.bat
+
+# 3. Stop or pause the watcher
+stop_git_sync.bat
+
+# 4. Trigger an immediate one-shot commit and push
+sync_now.bat          # Or: npm run sync
+```
+
+- **GitHub Repository**: [beniwalsumit050-sudo/JAAT-6](https://github.com/beniwalsumit050-sudo/JAAT-6) (Branch: `main`)
+- **Live Netlify URL**: [jaat-6-open-world.netlify.app](https://jaat-6-open-world.netlify.app)
+
 
