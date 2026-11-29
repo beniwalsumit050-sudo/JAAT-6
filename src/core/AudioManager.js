@@ -1538,5 +1538,286 @@ export class AudioManager {
       }, 100);
     }
   }
+
+  /**
+   * Dedicated CASA TOPKA Casino Ambient Music Zone
+   * Plays the supplied CASA TOPKA ANTHEM with smooth fade-in and ducking of world BGM
+   */
+  enterCasinoAudioZone(audioPath = this.casinoPath) {
+    if (this.inCasinoZone) return;
+    this.inCasinoZone = true;
+
+    // Duck default background music gently to let CASA TOPKA ANTHEM take the spotlight
+    if (this.musicGain && this.ctx && !this.isMusicMuted) {
+      this.musicGain.gain.linearRampToValueAtTime(this.musicVolume * 0.1, this.ctx.currentTime + 1.2);
+    }
+
+    try {
+      if (!this.casinoAudio) {
+        this.casinoAudio = new Audio(audioPath);
+        this.casinoAudio.loop = true;
+        this.casinoAudio.volume = 0;
+        this.casinoAudio.addEventListener('error', (err) => {
+          console.warn('[JAAT-6 CASINO AUDIO] Audio file not reachable at primary path, trying fallback:', this.casinoFallbackPath);
+          if (this.casinoAudio && this.casinoAudio.src !== this.casinoFallbackPath) {
+            this.casinoAudio.src = this.casinoFallbackPath;
+            this.casinoAudio.load();
+            this.casinoAudio.play().catch(() => {});
+          }
+        });
+      }
+
+      this.casinoAudio.currentTime = 0;
+      const targetVol = (this.isMusicMuted || this.isMuted) ? 0 : 0.85;
+
+      this.casinoAudio.play().then(() => {
+        let vol = 0;
+        const fadeInInterval = setInterval(() => {
+          if (!this.inCasinoZone) {
+            clearInterval(fadeInInterval);
+            return;
+          }
+          vol = Math.min(targetVol, vol + 0.08);
+          if (this.casinoAudio) this.casinoAudio.volume = vol;
+          if (vol >= targetVol) clearInterval(fadeInInterval);
+        }, 100);
+      }).catch((err) => {
+        console.log('[JAAT-6 CASINO AUDIO] User interaction required for autoplay or audio paused:', err.message);
+      });
+    } catch (_) {}
+  }
+
+  exitCasinoAudioZone() {
+    if (!this.inCasinoZone) return;
+    this.inCasinoZone = false;
+
+    // Restore background music smoothly
+    if (this.musicGain && this.ctx && !this.isMusicMuted) {
+      this.musicGain.gain.linearRampToValueAtTime(this.musicVolume, this.ctx.currentTime + 1.5);
+    }
+
+    // Fade out casino audio smoothly
+    if (this.casinoAudio && !this.casinoAudio.paused) {
+      let vol = this.casinoAudio.volume;
+      const fadeInterval = setInterval(() => {
+        vol = Math.max(0, vol - 0.08);
+        if (this.casinoAudio) this.casinoAudio.volume = vol;
+        if (vol <= 0) {
+          clearInterval(fadeInterval);
+          if (this.casinoAudio) this.casinoAudio.pause();
+        }
+      }, 100);
+    }
+  }
+
+  // --- CASA TOPKA CASINO PROCEDURAL SOUND SYNTHESIS ---
+
+  /**
+   * Crisp ceramic poker chip betting sound
+   */
+  playChipBet() {
+    if (!this.ctx || this.isMuted) return;
+    try {
+      const now = this.ctx.currentTime;
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(2400 + Math.random() * 400, now);
+      osc.frequency.exponentialRampToValueAtTime(1200, now + 0.04);
+
+      gain.gain.setValueAtTime(this.sfxVolume * 0.45, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
+
+      osc.connect(gain);
+      gain.connect(this.sfxGain);
+
+      osc.start(now);
+      osc.stop(now + 0.05);
+    } catch (_) {}
+  }
+
+  /**
+   * Stacking / collecting casino chips sound
+   */
+  playChipsCollect() {
+    if (!this.ctx || this.isMuted) return;
+    try {
+      const now = this.ctx.currentTime;
+      [0, 0.04, 0.08].forEach((delay) => {
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(1800 + Math.random() * 600, now + delay);
+        osc.frequency.exponentialRampToValueAtTime(800, now + delay + 0.035);
+
+        gain.gain.setValueAtTime(this.sfxVolume * 0.4, now + delay);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + delay + 0.04);
+
+        osc.connect(gain);
+        gain.connect(this.sfxGain);
+
+        osc.start(now + delay);
+        osc.stop(now + delay + 0.04);
+      });
+    } catch (_) {}
+  }
+
+  /**
+   * Card deal / slide from shoe
+   */
+  playCardDeal() {
+    if (!this.ctx || this.isMuted) return;
+    try {
+      const now = this.ctx.currentTime;
+      const bufferSize = this.ctx.sampleRate * 0.08;
+      const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+      const data = buffer.getChannelData(0);
+      for (let i = 0; i < bufferSize; i++) {
+        data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufferSize * 0.3));
+      }
+
+      const noise = this.ctx.createBufferSource();
+      noise.buffer = buffer;
+
+      const filter = this.ctx.createBiquadFilter();
+      filter.type = 'bandpass';
+      filter.frequency.setValueAtTime(3200, now);
+      filter.Q.value = 2.5;
+
+      const gain = this.ctx.createGain();
+      gain.gain.setValueAtTime(this.sfxVolume * 0.35, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
+
+      noise.connect(filter);
+      filter.connect(gain);
+      gain.connect(this.sfxGain);
+
+      noise.start(now);
+    } catch (_) {}
+  }
+
+  /**
+   * Card flip sound
+   */
+  playCardFlip() {
+    this.playCardDeal();
+    setTimeout(() => this.playChipBet(), 25);
+  }
+
+  /**
+   * Roulette wheel spinning and ivory ball rattling on brass frets
+   */
+  playRouletteSpin() {
+    if (!this.ctx || this.isMuted) return;
+    try {
+      const now = this.ctx.currentTime;
+      // Ball clicks
+      for (let i = 0; i < 18; i++) {
+        const timeOffset = Math.pow(i / 18, 1.4) * 2.4;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(3400 + Math.random() * 600, now + timeOffset);
+        osc.frequency.exponentialRampToValueAtTime(1600, now + timeOffset + 0.02);
+
+        gain.gain.setValueAtTime(this.sfxVolume * 0.35, now + timeOffset);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + timeOffset + 0.025);
+
+        osc.connect(gain);
+        gain.connect(this.sfxGain);
+
+        osc.start(now + timeOffset);
+        osc.stop(now + timeOffset + 0.025);
+      }
+    } catch (_) {}
+  }
+
+  /**
+   * Roulette win celebratory chimes
+   */
+  playRouletteWin() {
+    if (!this.ctx || this.isMuted) return;
+    try {
+      const notes = [523.25, 659.25, 783.99, 1046.50]; // C5, E5, G5, C6
+      const now = this.ctx.currentTime;
+      notes.forEach((freq, idx) => {
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, now + idx * 0.08);
+
+        gain.gain.setValueAtTime(this.sfxVolume * 0.5, now + idx * 0.08);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.08 + 0.4);
+
+        osc.connect(gain);
+        gain.connect(this.sfxGain);
+
+        osc.start(now + idx * 0.08);
+        osc.stop(now + idx * 0.08 + 0.4);
+      });
+      setTimeout(() => this.playChipsCollect(), 350);
+    } catch (_) {}
+  }
+
+  /**
+   * Slot machine reel spinning mechanical clicks
+   */
+  playSlotSpin() {
+    if (!this.ctx || this.isMuted) return;
+    try {
+      const now = this.ctx.currentTime;
+      for (let i = 0; i < 12; i++) {
+        const t = now + i * 0.08;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(400 + i * 25, t);
+        osc.frequency.exponentialRampToValueAtTime(200, t + 0.03);
+
+        gain.gain.setValueAtTime(this.sfxVolume * 0.3, t);
+        gain.gain.exponentialRampToValueAtTime(0.001, t + 0.035);
+
+        osc.connect(gain);
+        gain.connect(this.sfxGain);
+
+        osc.start(t);
+        osc.stop(t + 0.035);
+      }
+    } catch (_) {}
+  }
+
+  /**
+   * Slot machine JACKPOT fanfare
+   */
+  playSlotJackpot() {
+    if (!this.ctx || this.isMuted) return;
+    try {
+      const notes = [440, 554.37, 659.25, 880, 1108.73, 1318.51, 1760]; // A major arpeggio
+      const now = this.ctx.currentTime;
+      notes.forEach((freq, idx) => {
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(freq, now + idx * 0.06);
+
+        gain.gain.setValueAtTime(this.sfxVolume * 0.55, now + idx * 0.06);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.06 + 0.6);
+
+        osc.connect(gain);
+        gain.connect(this.sfxGain);
+
+        osc.start(now + idx * 0.06);
+        osc.stop(now + idx * 0.06 + 0.6);
+      });
+      setTimeout(() => this.playChipsCollect(), 450);
+    } catch (_) {}
+  }
+  }
 }
 
