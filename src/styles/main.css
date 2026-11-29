@@ -4057,6 +4057,910 @@ html, body {
   }
 }
 
+/* ==========================================================================
+   CASA TOPKA CASINO & FREE MISSION SELECTION STYLES
+   ========================================================================== */
+
+/* 1. Casino Modal Backdrop & Container */
+.casino-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  background: rgba(4, 7, 15, 0.88);
+  backdrop-filter: blur(10px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  opacity: 1;
+  transition: opacity 0.25s ease, visibility 0.25s ease;
+}
+
+.casino-hidden {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.casino-dialog-card {
+  background: linear-gradient(145deg, #090d16 0%, #151a28 50%, #0c101d 100%);
+  border: 2px solid #b45309;
+  box-shadow: 0 0 50px rgba(245, 158, 11, 0.25), inset 0 0 30px rgba(0, 0, 0, 0.8);
+  border-radius: 18px;
+  width: 95%;
+  max-width: 940px;
+  max-height: 92vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  color: #ffffff;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+}
+
+/* Casino Header */
+.casino-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 20px;
+  background: linear-gradient(90deg, #181c2b 0%, #261f14 50%, #181c2b 100%);
+  border-bottom: 2px solid #d97706;
+}
+
+.casino-branding {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.casino-crown {
+  font-size: 28px;
+  filter: drop-shadow(0 0 8px #facc15);
+}
+
+.casino-main-title {
+  font-size: 22px;
+  font-weight: 900;
+  letter-spacing: 2px;
+  color: #fef08a;
+  text-shadow: 0 0 14px rgba(250, 204, 21, 0.6);
+  margin: 0;
+}
+
+.casino-sub-title {
+  font-size: 11px;
+  font-weight: 700;
+  color: #38bdf8;
+  letter-spacing: 1px;
+}
+
+.casino-balance-box {
+  background: rgba(0, 0, 0, 0.6);
+  border: 1px solid #eab308;
+  padding: 6px 16px;
+  border-radius: 20px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  box-shadow: 0 0 12px rgba(234, 179, 8, 0.2);
+}
+
+.balance-label {
+  font-size: 10px;
+  color: #94a3b8;
+  font-weight: 700;
+  letter-spacing: 1px;
+}
+
+.balance-val {
+  font-size: 18px;
+  color: #22c55e;
+  font-weight: 900;
+}
+
+.casino-close-btn {
+  background: rgba(239, 68, 68, 0.15);
+  border: 1px solid #ef4444;
+  color: #f87171;
+  font-size: 26px;
+  line-height: 1;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.casino-close-btn:hover {
+  background: #ef4444;
+  color: #ffffff;
+  transform: scale(1.08);
+}
+
+/* Nav Tabs */
+.casino-nav-tabs {
+  display: flex;
+  background: #0b0f19;
+  border-bottom: 1px solid #1e293b;
+  overflow-x: auto;
+}
+
+.casino-tab {
+  flex: 1;
+  min-width: 130px;
+  padding: 12px 16px;
+  background: transparent;
+  border: none;
+  border-bottom: 3px solid transparent;
+  color: #94a3b8;
+  font-weight: 800;
+  font-size: 13px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  white-space: nowrap;
+}
+
+.casino-tab:hover {
+  color: #fef08a;
+  background: rgba(254, 240, 138, 0.04);
+}
+
+.casino-tab.active {
+  color: #facc15;
+  border-bottom-color: #facc15;
+  background: rgba(250, 204, 21, 0.08);
+}
+
+/* Alert Banner */
+.casino-alert-banner {
+  padding: 8px 16px;
+  background: rgba(30, 41, 59, 0.6);
+  border-bottom: 1px solid #334155;
+  font-size: 13px;
+  font-weight: 600;
+  text-align: center;
+  color: #cbd5e1;
+  transition: background 0.3s ease;
+}
+
+.casino-alert-banner.alert-success {
+  background: rgba(34, 197, 94, 0.2);
+  color: #86efac;
+  border-bottom-color: #22c55e;
+}
+
+.casino-alert-banner.alert-error {
+  background: rgba(239, 68, 68, 0.2);
+  color: #fca5a5;
+  border-bottom-color: #ef4444;
+}
+
+/* Viewport */
+.casino-viewport {
+  flex: 1;
+  padding: 16px;
+  overflow-y: auto;
+  min-height: 380px;
+}
+
+/* Footer & Chip Selector */
+.casino-footer {
+  padding: 12px 20px;
+  background: #090d16;
+  border-top: 1px solid #1e293b;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.chip-selector-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.chip-label {
+  font-size: 11px;
+  font-weight: 800;
+  color: #e2e8f0;
+}
+
+.chip-btn {
+  background: linear-gradient(145deg, #1e293b, #0f172a);
+  border: 1px solid #475569;
+  color: #f8fafc;
+  padding: 6px 12px;
+  border-radius: 16px;
+  font-weight: 800;
+  font-size: 12px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.chip-btn:hover {
+  border-color: #facc15;
+  transform: translateY(-1px);
+}
+
+.chip-btn.selected {
+  background: linear-gradient(145deg, #b45309, #d97706);
+  border-color: #fef08a;
+  color: #ffffff;
+  box-shadow: 0 0 10px rgba(245, 158, 11, 0.5);
+}
+
+.chip-btn.btn-max {
+  background: linear-gradient(145deg, #4338ca, #3730a3);
+  border-color: #818cf8;
+}
+
+.casino-rules-tag {
+  font-size: 11px;
+  color: #64748b;
+  font-weight: 600;
+}
+
+/* Action Buttons */
+.casino-action-btn {
+  font-weight: 800;
+  font-size: 14px;
+  letter-spacing: 1px;
+  padding: 10px 22px;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  border: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.casino-action-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  filter: grayscale(0.6);
+}
+
+.btn-gold-large {
+  background: linear-gradient(135deg, #eab308 0%, #b45309 100%);
+  color: #0f172a;
+  box-shadow: 0 4px 14px rgba(234, 179, 8, 0.4);
+  font-size: 16px;
+  padding: 14px 28px;
+}
+
+.btn-gold-large:hover:not(:disabled) {
+  transform: scale(1.02);
+  box-shadow: 0 6px 20px rgba(234, 179, 8, 0.6);
+}
+
+/* --- 1. SLOTS UI STYLES --- */
+.slots-container {
+  display: flex;
+  gap: 20px;
+  flex-wrap: wrap;
+  align-items: stretch;
+}
+
+.slots-machine-housing {
+  flex: 1.4;
+  min-width: 280px;
+  background: linear-gradient(180deg, #1e1b4b 0%, #0f172a 100%);
+  border: 3px solid #facc15;
+  border-radius: 14px;
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  box-shadow: 0 0 25px rgba(250, 204, 21, 0.2);
+}
+
+.slots-marquee-top {
+  text-align: center;
+  margin-bottom: 16px;
+}
+
+.slots-marquee-top span {
+  font-size: 18px;
+  font-weight: 900;
+  color: #fef08a;
+  letter-spacing: 2px;
+  text-shadow: 0 0 10px #facc15;
+}
+
+.jackpot-counter {
+  font-size: 12px;
+  font-weight: 800;
+  color: #38bdf8;
+  margin-top: 4px;
+}
+
+.slots-reels-stage {
+  position: relative;
+  display: flex;
+  gap: 12px;
+  background: #020617;
+  padding: 16px 20px;
+  border-radius: 12px;
+  border: 2px solid #334155;
+  margin-bottom: 20px;
+  box-shadow: inset 0 0 20px rgba(0, 0, 0, 0.9);
+}
+
+.slots-reel {
+  width: 76px;
+  height: 96px;
+  background: linear-gradient(180deg, #1e293b 0%, #0f172a 50%, #1e293b 100%);
+  border: 2px solid #64748b;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: inset 0 4px 10px rgba(0, 0, 0, 0.7);
+  overflow: hidden;
+}
+
+.reel-symbol {
+  font-size: 46px;
+  line-height: 1;
+}
+
+.reel-spinning {
+  animation: reelBlur 0.12s infinite linear;
+}
+
+@keyframes reelBlur {
+  0% { transform: translateY(-12px); filter: blur(3px); }
+  50% { transform: translateY(12px); filter: blur(3px); }
+  100% { transform: translateY(-12px); filter: blur(3px); }
+}
+
+.slots-payline-indicator {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 2px;
+  background: rgba(239, 68, 68, 0.5);
+  box-shadow: 0 0 8px #ef4444;
+  pointer-events: none;
+}
+
+.slots-paytable-panel {
+  flex: 1;
+  min-width: 220px;
+  background: rgba(15, 23, 42, 0.6);
+  border: 1px solid #334155;
+  border-radius: 12px;
+  padding: 14px;
+}
+
+.paytable-title {
+  font-size: 14px;
+  font-weight: 800;
+  color: #facc15;
+  margin: 0 0 10px 0;
+  border-bottom: 1px solid #334155;
+  padding-bottom: 6px;
+  letter-spacing: 1px;
+}
+
+.paytable-row {
+  display: flex;
+  justify-content: space-between;
+  padding: 6px 0;
+  font-size: 12px;
+  font-weight: 700;
+  border-bottom: 1px dashed rgba(51, 65, 85, 0.4);
+}
+
+.paytable-row .mult {
+  color: #22c55e;
+}
+
+/* --- 2. ROULETTE UI STYLES --- */
+.roulette-container {
+  display: flex;
+  gap: 20px;
+  flex-wrap: wrap;
+}
+
+.roulette-wheel-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  min-width: 220px;
+}
+
+.roulette-last-win {
+  background: #0f172a;
+  border: 1px solid #eab308;
+  padding: 6px 14px;
+  border-radius: 12px;
+  font-size: 15px;
+  font-weight: 800;
+  letter-spacing: 1px;
+}
+
+.roulette-board-box {
+  flex: 1;
+  min-width: 320px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.roulette-grid-actions {
+  display: flex;
+  gap: 10px;
+}
+
+.roulette-outside-bets {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+
+.roulette-bet-cell {
+  background: #1e293b;
+  border: 1px solid #475569;
+  color: #ffffff;
+  padding: 7px 4px;
+  border-radius: 6px;
+  font-weight: 800;
+  font-size: 11px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.roulette-bet-cell:hover {
+  border-color: #facc15;
+  transform: translateY(-1px);
+}
+
+.btn-red, .num-red {
+  background: #b91c1c !important;
+}
+
+.btn-black, .num-black {
+  background: #0f172a !important;
+}
+
+.num-zero {
+  background: #15803d !important;
+  font-size: 14px;
+  width: 100%;
+  margin-bottom: 6px;
+}
+
+.roulette-36-grid {
+  display: grid;
+  grid-template-columns: repeat(12, 1fr);
+  gap: 4px;
+}
+
+.num-box {
+  padding: 8px 2px;
+  font-size: 11px;
+}
+
+.placed-bets-tray {
+  min-height: 38px;
+  background: rgba(0, 0, 0, 0.4);
+  border: 1px solid #334155;
+  border-radius: 8px;
+  padding: 6px 10px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+
+.empty-bets {
+  font-size: 11px;
+  color: #64748b;
+  font-style: italic;
+}
+
+.chip-badge {
+  background: #b45309;
+  color: #ffffff;
+  padding: 2px 8px;
+  border-radius: 12px;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+/* --- 3. BLACKJACK & POKER STYLES --- */
+.blackjack-container, .poker-container {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.bj-hand-box, .poker-hand-box {
+  background: rgba(15, 23, 42, 0.7);
+  border: 1px solid #334155;
+  border-radius: 12px;
+  padding: 12px 18px;
+}
+
+.bj-hand-header, .poker-hand-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 12px;
+  font-weight: 800;
+  color: #94a3b8;
+  letter-spacing: 1px;
+  margin-bottom: 10px;
+}
+
+.bj-value-badge, .poker-rank-badge {
+  background: #eab308;
+  color: #0f172a;
+  padding: 2px 10px;
+  border-radius: 12px;
+  font-weight: 900;
+}
+
+.bj-cards-row, .poker-cards-row {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  min-height: 86px;
+}
+
+.bj-card {
+  width: 58px;
+  height: 82px;
+  background: #ffffff;
+  border-radius: 6px;
+  position: relative;
+  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.4);
+  padding: 4px;
+  font-weight: 900;
+  line-height: 1;
+}
+
+.card-red {
+  color: #dc2626;
+}
+
+.card-black {
+  color: #1e293b;
+}
+
+.card-back {
+  background: linear-gradient(145deg, #1e3a8a, #172554);
+  border: 2px solid #93c5fd;
+  color: #60a5fa;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 28px;
+}
+
+.card-empty {
+  background: rgba(30, 41, 59, 0.4);
+  border: 2px dashed #475569;
+  color: #64748b;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 10px;
+  text-align: center;
+  padding: 8px;
+}
+
+.card-corner {
+  position: absolute;
+  font-size: 10px;
+}
+
+.top-left { top: 4px; left: 4px; }
+.btm-right { bottom: 4px; right: 4px; transform: rotate(180deg); }
+
+.card-center {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  font-size: 20px;
+}
+
+.bj-outcome-banner, .poker-outcome-banner {
+  text-align: center;
+  font-size: 14px;
+  font-weight: 800;
+  color: #fef08a;
+  letter-spacing: 1px;
+}
+
+.bj-controls-bar, .poker-controls-bar {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+/* ==========================================================================
+   2. FREE MISSION SELECTION MODAL STYLES
+   ========================================================================== */
+.mission-select-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 9998;
+  background: rgba(2, 6, 23, 0.9);
+  backdrop-filter: blur(10px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  opacity: 1;
+  transition: opacity 0.25s ease, visibility 0.25s ease;
+}
+
+.mission-select-hidden {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.mission-select-card {
+  background: linear-gradient(180deg, #0f172a 0%, #090d16 100%);
+  border: 2px solid #eab308;
+  box-shadow: 0 0 45px rgba(234, 179, 8, 0.2);
+  border-radius: 16px;
+  width: 96%;
+  max-width: 1020px;
+  max-height: 94vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  color: #ffffff;
+  font-family: inherit;
+}
+
+.mission-select-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  padding: 18px 24px;
+  background: linear-gradient(90deg, #1e293b 0%, #1e1b4b 100%);
+  border-bottom: 2px solid #ca8a04;
+}
+
+.ms-badge-free {
+  background: #22c55e;
+  color: #022c22;
+  font-size: 11px;
+  font-weight: 900;
+  padding: 2px 10px;
+  border-radius: 12px;
+  letter-spacing: 1px;
+}
+
+.ms-main-title {
+  font-size: 22px;
+  font-weight: 900;
+  margin: 6px 0 2px 0;
+  color: #fef08a;
+  letter-spacing: 1px;
+}
+
+.ms-subtitle {
+  font-size: 12px;
+  color: #94a3b8;
+  margin: 0;
+}
+
+.ms-close-btn {
+  background: rgba(255, 255, 255, 0.1);
+  border: none;
+  color: #cbd5e1;
+  font-size: 28px;
+  line-height: 1;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  cursor: pointer;
+}
+
+.ms-close-btn:hover {
+  background: #ef4444;
+  color: #ffffff;
+}
+
+.mission-grid-container {
+  flex: 1;
+  padding: 20px;
+  overflow-y: auto;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 16px;
+}
+
+.mission-choice-card {
+  background: rgba(30, 41, 59, 0.5);
+  border: 1px solid #334155;
+  border-radius: 12px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  transition: all 0.2s ease;
+}
+
+.mission-choice-card:hover {
+  border-color: #facc15;
+  transform: translateY(-2px);
+  background: rgba(30, 41, 59, 0.85);
+  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.5);
+}
+
+.card-active-mission {
+  border-color: #38bdf8;
+  background: rgba(14, 165, 233, 0.1);
+  box-shadow: 0 0 16px rgba(56, 189, 248, 0.3);
+}
+
+.card-top-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 8px;
+}
+
+.mission-number-tag {
+  font-size: 10px;
+  font-weight: 800;
+  color: #94a3b8;
+}
+
+.mission-status-badge {
+  font-size: 10px;
+  font-weight: 800;
+  padding: 2px 8px;
+  border-radius: 10px;
+}
+
+.badge-available {
+  background: rgba(234, 179, 8, 0.2);
+  color: #fef08a;
+  border: 1px solid #eab308;
+}
+
+.badge-completed {
+  background: rgba(34, 197, 94, 0.2);
+  color: #86efac;
+  border: 1px solid #22c55e;
+}
+
+.badge-active {
+  background: rgba(56, 189, 248, 0.2);
+  color: #bae6fd;
+  border: 1px solid #38bdf8;
+}
+
+.mission-card-h3 {
+  font-size: 16px;
+  font-weight: 900;
+  color: #ffffff;
+  margin: 0 0 4px 0;
+  letter-spacing: 0.5px;
+}
+
+.mission-card-h4 {
+  font-size: 11px;
+  font-weight: 700;
+  color: #facc15;
+  margin: 0 0 10px 0;
+}
+
+.mission-meta-info {
+  font-size: 11.5px;
+  color: #cbd5e1;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  margin-bottom: 10px;
+}
+
+.mission-desc-text {
+  font-size: 12px;
+  color: #94a3b8;
+  line-height: 1.4;
+  margin: 0 0 12px 0;
+  flex: 1;
+}
+
+.mission-rewards-bar {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.reward-pill {
+  font-size: 11px;
+  font-weight: 800;
+  padding: 3px 8px;
+  border-radius: 6px;
+}
+
+.reward-pill.cash {
+  background: rgba(34, 197, 94, 0.15);
+  color: #4ade80;
+  border: 1px solid rgba(74, 222, 128, 0.4);
+}
+
+.reward-pill.xp {
+  background: rgba(234, 179, 8, 0.15);
+  color: #fde047;
+  border: 1px solid rgba(253, 224, 71, 0.4);
+}
+
+.mission-actions-row {
+  display: flex;
+  gap: 8px;
+}
+
+.btn-start-mission, .btn-fast-travel {
+  flex: 1;
+  padding: 8px 10px;
+  font-size: 12px;
+}
+
+.mission-select-footer {
+  padding: 12px 24px;
+  background: #020617;
+  border-top: 1px solid #1e293b;
+  text-align: center;
+  font-size: 12px;
+  color: #64748b;
+}
+
+/* Free Mission Access Header Button */
+.header-mission-btn {
+  background: linear-gradient(135deg, #f59e0b 0%, #b45309 100%);
+  color: #0f172a;
+  border: 1px solid #fef08a;
+  box-shadow: 0 0 12px rgba(245, 158, 11, 0.4);
+  font-weight: 900;
+  font-size: 12px;
+  letter-spacing: 0.5px;
+  padding: 6px 14px;
+  border-radius: 20px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  transition: all 0.2s ease;
+}
+
+.header-mission-btn:hover {
+  transform: scale(1.05);
+  box-shadow: 0 0 18px rgba(245, 158, 11, 0.7);
+}
+
+@media (max-width: 640px) {
+  .casino-dialog-card, .mission-select-card {
+    width: 98%;
+    max-height: 96vh;
+  }
+  .roulette-container, .slots-container {
+    flex-direction: column;
+  }
+  .mission-grid-container {
+    grid-template-columns: 1fr;
+  }
+}
+
 
 
 
