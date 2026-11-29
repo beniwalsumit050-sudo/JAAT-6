@@ -32,6 +32,9 @@ export class BoatRaceMission extends Mission {
 
     // Start Location: Captain Virender at the Boat Dock
     this.startLocation = new THREE.Vector3(165, 0.1, 15);
+    this.startPos = this.startLocation;
+    this.contactName = 'Captain Virender (Marine Dock Master)';
+    this.locationName = 'Yamuna Ocean Boat Dock';
 
     // Ocean Race Circuit Checkpoints (10 Buoys around Eastern/Southern Ocean)
     this.circuitWaypoints = [

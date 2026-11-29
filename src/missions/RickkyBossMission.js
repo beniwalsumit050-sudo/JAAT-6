@@ -30,6 +30,9 @@ export class RickkyBossMission extends Mission {
 
     // Key Coordinates
     this.startLocation = new THREE.Vector3(45, 0.1, 93); // Krishn near Rickky's orchard arena entrance
+    this.startPos = this.startLocation;
+    this.contactName = 'Krishn (Orchard Keeper)';
+    this.locationName = 'Orchard Arena (South-East Hodal)';
     this.arenaCenter = new THREE.Vector3(45, 0.1, 125); // South-East orchard arena
     this.arenaRadius = 26.0;
 

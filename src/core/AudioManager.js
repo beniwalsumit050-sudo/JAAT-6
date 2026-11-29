@@ -30,11 +30,15 @@ export class AudioManager {
     this.bgmPath = './audio/WhatsApp_Audio_2026-11-28_at_10.36.29_PM.mp3';
     this.bgmFallbackPath = './audio/bgm.mp3';
 
-    // Temple & Club Ambient Audio Zones
+    // Temple, Club & Casino Ambient Audio Zones
     this.inTempleZone = false;
     this.templeAudio = null;
     this.inClubZone = false;
     this.clubAudio = null;
+    this.inCasinoZone = false;
+    this.casinoAudio = null;
+    this.casinoPath = './audio/CASA TOPKA ANTHEM.mpeg';
+    this.casinoFallbackPath = './music%20audios/CASA%20TOPKA%20ANTHEM.mpeg';
 
     // Auto-ducking & prominence manager
     this.duckTimeout = null;
@@ -588,6 +592,9 @@ export class AudioManager {
       this.musicGain.gain.setValueAtTime(this.isMusicMuted ? 0 : this.musicVolume, this.ctx.currentTime);
     }
     this.updateBgmVolume();
+    if (this.casinoAudio) {
+      this.casinoAudio.volume = this.isMusicMuted ? 0 : 0.85;
+    }
     this.saveSettings();
   }
 

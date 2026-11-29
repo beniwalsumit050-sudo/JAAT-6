@@ -29,6 +29,9 @@ export class BuffaloRescueMission extends Mission {
 
     // Coordinates
     this.startLocation = new THREE.Vector3(-95, 0.1, 65); // Bhumik located near wheat field corral
+    this.startPos = this.startLocation;
+    this.contactName = 'Bhumik (Village Contact)';
+    this.locationName = 'Farmland Corral (South-West Hodal)';
     this.enclosureCenter = new THREE.Vector3(-118, 0.1, 68); // Wheat field corral
     this.safeZoneLocation = new THREE.Vector3(-8, 0.1, 12); // Safe zone near Hodal Chowk
 

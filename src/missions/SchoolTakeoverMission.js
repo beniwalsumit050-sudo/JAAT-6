@@ -39,6 +39,9 @@ export class SchoolTakeoverMission extends Mission {
 
     // Contact location (Sagar at gate)
     this.startLocation = this.schoolDistrict ? this.schoolDistrict.getSagarLocation() : new THREE.Vector3(83, 0.1, -112);
+    this.startPos = this.startLocation;
+    this.contactName = 'Sagar (Student Representative)';
+    this.locationName = 'Govt Senior Secondary School Gate';
     this.entranceLocation = new THREE.Vector3(85, 0.1, -133);
     this.safeLocation = this.schoolDistrict ? this.schoolDistrict.getSafeLocation() : new THREE.Vector3(95, 10.8, -149);
 

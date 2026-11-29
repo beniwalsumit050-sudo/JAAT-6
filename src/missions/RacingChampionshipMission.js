@@ -33,6 +33,9 @@ export class RacingChampionshipMission extends Mission {
 
     // Start location: Himanshu near the Speedway Welcome Arch
     this.startLocation = new THREE.Vector3(-15, 0.1, -270);
+    this.startPos = this.startLocation;
+    this.contactName = 'Himanshu (Speedway Coordinator)';
+    this.locationName = 'Grand Hodal Speedway (North District)';
 
     // Track waypoints and starting grid
     this.waypoints = this.racingDistrict.getWaypoints();

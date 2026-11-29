@@ -36,6 +36,9 @@ export class DefensiveMission extends Mission {
     this.baseZ = -150;
     this.rooftopY = 7.5;
     this.startLocation = new THREE.Vector3(this.baseX, 0.2, this.baseZ + 12);
+    this.startPos = this.startLocation;
+    this.contactName = 'Commander (Defense Chief)';
+    this.locationName = 'Fortified Rooftop Command Post';
     this.consolePos = new THREE.Vector3(this.baseX, this.rooftopY + 0.6, this.baseZ);
 
     // Objective Integrity (Health)
