@@ -6,10 +6,11 @@
  */
 
 export class CasinoUI {
-  constructor(gameEngine, missionManager, audioManager) {
+  constructor(gameEngine, missionManager, audioManager, hud = null) {
     this.gameEngine = gameEngine;
     this.missionManager = missionManager;
     this.audioManager = audioManager;
+    this.hud = hud;
 
     this.activeTab = 'SLOTS'; // 'SLOTS' | 'ROULETTE' | 'BLACKJACK' | 'POKER'
     this.selectedBet = 500;
@@ -218,6 +219,9 @@ export class CasinoUI {
     const el = document.getElementById('casino-wallet-val');
     if (el && this.gameEngine) {
       el.textContent = `₹ ${Number(this.gameEngine.getPlayerBalance()).toLocaleString('en-IN')}`;
+    }
+    if (this.hud && this.gameEngine) {
+      this.hud.updateWallet(this.gameEngine.getPlayerBalance());
     }
   }
 
