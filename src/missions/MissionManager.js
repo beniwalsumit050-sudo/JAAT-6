@@ -187,43 +187,21 @@ export class MissionManager {
    * - Sagar at school gate (83, -112): Mission 4 (Operation School Takeover)
    */
   getAvailableMissionAt(playerPos) {
-    if (this.isMissionActive()) return null;
-
-    const buffaloMission = this.missions.get('buffalo_rescue');
-    const rickkyMission = this.missions.get('rickky_boss');
-    const racingMission = this.missions.get('racing_championship');
-    const schoolMission = this.missions.get('school_takeover');
-
-    // 1. Bhumik at corral
-    if (buffaloMission && buffaloMission.canInteractStart && buffaloMission.canInteractStart(playerPos)) {
-      return buffaloMission;
+    // If player is currently right next to an active objective (e.g. unchaining a buffalo or opening safe),
+    // give priority to that objective interaction
+    if (this.isMissionActive() && this.getObjectiveInteraction(playerPos)) {
+      return null;
     }
 
-    // 2. Krishn at orchard arena
-    if (rickkyMission && rickkyMission.canInteractStart && rickkyMission.canInteractStart(playerPos)) {
-      return rickkyMission;
-    }
-
-    // 3. Himanshu at racing circuit entrance
-    if (racingMission && racingMission.canInteractStart && racingMission.canInteractStart(playerPos)) {
-      return racingMission;
-    }
-
-    // 4. Sagar at school gate entrance
-    if (schoolMission && schoolMission.canInteractStart && schoolMission.canInteractStart(playerPos)) {
-      return schoolMission;
-    }
-
-    // 5. Captain Virender at Yamuna Ocean Boat Dock
-    const boatMission = this.missions.get('boat_race');
-    if (boatMission && boatMission.canInteractStart && boatMission.canInteractStart(playerPos)) {
-      return boatMission;
-    }
-
-    // 6. Commander at Fortified Rooftop Communications Post
-    const defensiveMission = this.missions.get('the_last_line');
-    if (defensiveMission && defensiveMission.canInteractStart && defensiveMission.canInteractStart(playerPos)) {
-      return defensiveMission;
+    // Check all mission contacts across the open world.
+    // If a mission is already active, players can still approach other contacts to safely switch missions!
+    for (const mission of this.missions.values()) {
+      if (this.activeMission && this.activeMission.id === mission.id) {
+        continue; // Already on this mission
+      }
+      if (mission && typeof mission.canInteractStart === 'function' && mission.canInteractStart(playerPos)) {
+        return mission;
+      }
     }
 
     return null;
@@ -358,20 +336,33 @@ export class MissionManager {
 
   /**
    * Aggregate minimap radar blips
+   * Always displays all available mission markers plus active mission objectives
    */
   getMinimapMarkers() {
     const markers = [];
 
-    if (!this.isMissionActive()) {
-      // In free roam: show all available mission start markers across the open world!
-      for (const mission of this.missions.values()) {
-        if (mission && mission.getMinimapMarkers) {
-          markers.push(...mission.getMinimapMarkers());
-        }
-      }
-    } else if (this.activeMission && this.activeMission.getMinimapMarkers) {
-      // Active mission markers (objectives, targets, boss, racers)
+    // 1. If a mission is active, add its active objective/target markers first
+    if (this.activeMission && typeof this.activeMission.getMinimapMarkers === 'function') {
       markers.push(...this.activeMission.getMinimapMarkers());
+    }
+
+    // 2. Also include all open-world mission start markers so players can navigate or switch anytime
+    for (const mission of this.missions.values()) {
+      if (this.activeMission && this.activeMission.id === mission.id) continue;
+      if (typeof mission.getStartMarker === 'function') {
+        const sm = mission.getStartMarker();
+        if (sm) markers.push(sm);
+      } else if (mission.startPos) {
+        markers.push({
+          x: mission.startPos.x,
+          z: mission.startPos.z,
+          type: 'MISSION',
+          label: mission.title,
+          sub: mission.subtitle || 'Available Mission',
+          color: '#facc15',
+          missionId: mission.id
+        });
+      }
     }
 
     return markers;

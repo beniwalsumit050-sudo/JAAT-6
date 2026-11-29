@@ -628,17 +628,9 @@ function initGame() {
             mobileControls.setInteractButton(true, 'EXIT');
             activeVehicle = buffalo;
           } else if (availableMission) {
-            if (availableMission.id === 'school_takeover' && !missionManager.isMissionUnlocked('school_takeover')) {
-              audioManager.playHover();
-              hud.setInteractionPrompt(true, `⚠️ COMPLETE THE GRAND HODAL RACING CHAMPIONSHIP FIRST!`);
-              setTimeout(() => {
-                if (!activeVehicle) hud.setInteractionPrompt(false);
-              }, 2600);
-              return;
-            }
             audioManager.playConfirm();
             hud.showMissionBriefing(availableMission, () => {
-              missionManager.startMission(availableMission.id, audioManager);
+              missionManager.switchMission(availableMission.id, audioManager);
             }, () => {});
           } else if (nearbyNPC) {
             audioManager.playHover();
