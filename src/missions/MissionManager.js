@@ -4,6 +4,7 @@ import { RacingChampionshipMission } from './RacingChampionshipMission.js';
 import { SchoolTakeoverMission } from './SchoolTakeoverMission.js';
 import { BoatRaceMission } from './BoatRaceMission.js';
 import { DefensiveMission } from './DefensiveMission.js';
+import { CasinoMission } from './CasinoMission.js';
 
 /**
  * MissionManager coordinates all open-world missions in JAAT-6:
@@ -57,6 +58,9 @@ export class MissionManager {
 
     const defensiveMission = new DefensiveMission(this.scene, this.world);
     this.missions.set(defensiveMission.id, defensiveMission);
+
+    const casinoMission = new CasinoMission(this.scene, this.world?.getCasinoZone(), this.world);
+    this.missions.set(casinoMission.id, casinoMission);
   }
 
   loadSaveData() {
