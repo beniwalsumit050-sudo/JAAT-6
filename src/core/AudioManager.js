@@ -1618,76 +1618,199 @@ export class AudioManager {
     }
   }
 
-  /**
-   * Dedicated CASA TOPKA Casino Ambient Music Zone
-   * Plays the supplied CASA TOPKA ANTHEM with smooth fade-in and ducking of world BGM
-   */
-  enterCasinoAudioZone(audioPath = this.casinoPath) {
-    if (this.inCasinoZone) return;
-    this.inCasinoZone = true;
+  // =========================================================================
+  // CENTRALIZED PRIORITY-BASED MUSIC SYSTEM
+  // =========================================================================
 
-    // Duck default background music gently to let CASA TOPKA ANTHEM take the spotlight
-    if (this.musicGain && this.ctx && !this.isMusicMuted) {
-      this.musicGain.gain.linearRampToValueAtTime(this.musicVolume * 0.1, this.ctx.currentTime + 1.2);
+  /**
+   * Request to play a track by trackId. Respects hierarchical priorities:
+   * MISSION (100) > ACTIVITY (50) > VEHICLE (30) > DEFAULT WORLD BGM (0).
+   * Automatically ducks world BGM, prevents duplicate tracks, and fades in smoothly.
+   */
+  playPriorityTrack(trackId, force = false) {
+    const track = this.tracks[trackId];
+    if (!track) {
+      console.warn(`[AudioManager] Track ID not found: ${trackId}`);
+      return false;
     }
 
-    try {
-      if (!this.casinoAudio) {
-        this.casinoAudio = new Audio(audioPath);
-        this.casinoAudio.loop = true;
-        this.casinoAudio.volume = 0;
-        this.casinoAudio.addEventListener('error', (err) => {
-          console.warn('[JAAT-6 CASINO AUDIO] Audio file not reachable at primary path, trying fallback:', this.casinoFallbackPath);
-          if (this.casinoAudio && this.casinoAudio.src !== this.casinoFallbackPath) {
-            this.casinoAudio.src = this.casinoFallbackPath;
-            this.casinoAudio.load();
-            this.casinoAudio.play().catch(() => {});
-          }
-        });
-      }
+    // If currently playing a track with strictly HIGHER priority, do not override unless forced
+    if (this.activePriorityTrack && this.activePriorityTrack.priority > track.priority && !force) {
+      console.log(`[AudioManager] Track ${trackId} (priority ${track.priority}) deferred: Active track ${this.activePriorityTrack.id} has higher priority (${this.activePriorityTrack.priority})`);
+      return false;
+    }
 
-      this.casinoAudio.currentTime = 0;
-      const targetVol = (this.isMusicMuted || this.isMuted) ? 0 : 0.85;
+    // If already playing this track, avoid restarting or duplicating
+    if (this.activePriorityTrack && this.activePriorityTrack.id === trackId && this.priorityAudio && !this.priorityAudio.paused) {
+      return true;
+    }
 
-      this.casinoAudio.play().then(() => {
-        let vol = 0;
-        const fadeInInterval = setInterval(() => {
-          if (!this.inCasinoZone) {
-            clearInterval(fadeInInterval);
-            return;
-          }
-          vol = Math.min(targetVol, vol + 0.08);
-          if (this.casinoAudio) this.casinoAudio.volume = vol;
-          if (vol >= targetVol) clearInterval(fadeInInterval);
-        }, 100);
-      }).catch((err) => {
-        console.log('[JAAT-6 CASINO AUDIO] User interaction required for autoplay or audio paused:', err.message);
+    console.log(`[AudioManager] Starting priority music track: ${track.title} (${track.id}) [Priority: ${track.priority}]`);
+    this.activePriorityTrack = track;
+    this.playlistIndex = 0;
+
+    // Duck or pause world background music
+    this.duckWorldBgm();
+
+    // Start playback
+    this.startTrackPlayback(track);
+    return true;
+  }
+
+  /**
+   * Stop track with smooth fade out. If matching currently playing track, restores world BGM.
+   */
+  stopPriorityTrack(trackId) {
+    if (!this.activePriorityTrack || this.activePriorityTrack.id !== trackId) return;
+
+    console.log(`[AudioManager] Stopping priority music track: ${this.activePriorityTrack.title} (${trackId})`);
+    if (this.priorityFadeInterval) {
+      clearInterval(this.priorityFadeInterval);
+      this.priorityFadeInterval = null;
+    }
+
+    const audio = this.priorityAudio;
+    this.activePriorityTrack = null;
+
+    if (audio && !audio.paused) {
+      let curVol = audio.volume;
+      const fadeOut = setInterval(() => {
+        curVol = Math.max(0, curVol - 0.12);
+        try { audio.volume = curVol; } catch (_) {}
+        if (curVol <= 0) {
+          clearInterval(fadeOut);
+          try {
+            audio.pause();
+            audio.currentTime = 0;
+          } catch (_) {}
+          this.restoreWorldBgm();
+        }
+      }, 50);
+    } else {
+      this.restoreWorldBgm();
+    }
+  }
+
+  startTrackPlayback(track) {
+    if (this.priorityFadeInterval) {
+      clearInterval(this.priorityFadeInterval);
+      this.priorityFadeInterval = null;
+    }
+
+    if (!this.priorityAudio) {
+      this.priorityAudio = new Audio();
+      this.priorityAudio.id = 'jaat6-priority-track';
+      this.priorityAudio.preload = 'auto';
+
+      // Connect to Web Audio graph if available
+      try {
+        if (this.ctx && this.musicGain) {
+          const src = this.ctx.createMediaElementSource(this.priorityAudio);
+          src.connect(this.musicGain);
+        }
+      } catch (_) {}
+
+      // Handle playlist sequential progression
+      this.priorityAudio.addEventListener('ended', () => {
+        if (this.activePriorityTrack && this.activePriorityTrack.isPlaylist) {
+          this.playlistIndex = (this.playlistIndex + 1) % this.activePriorityTrack.playlist.length;
+          const nextItem = this.activePriorityTrack.playlist[this.playlistIndex];
+          console.log(`[AudioManager] Playlist advancing to track: ${nextItem.name}`);
+          this.loadAudioSource(this.priorityAudio, nextItem.sources);
+          this.priorityAudio.play().catch(() => {});
+        }
       });
+    }
+
+    const sources = track.isPlaylist ? track.playlist[this.playlistIndex].sources : track.sources;
+    this.loadAudioSource(this.priorityAudio, sources);
+    this.priorityAudio.loop = !track.isPlaylist;
+    this.priorityAudio.volume = 0;
+
+    const targetVol = (this.isMusicMuted || this.isMuted)
+      ? 0
+      : Math.max(0, Math.min(1, this.masterVolume * this.musicVolume * (track.volume || 0.85)));
+
+    this.priorityAudio.play().then(() => {
+      let curVol = 0;
+      this.priorityFadeInterval = setInterval(() => {
+        curVol = Math.min(targetVol, curVol + 0.1);
+        if (this.priorityAudio) {
+          this.priorityAudio.volume = (this.isMusicMuted || this.isMuted) ? 0 : curVol;
+        }
+        if (curVol >= targetVol) {
+          clearInterval(this.priorityFadeInterval);
+          this.priorityFadeInterval = null;
+        }
+      }, 60);
+    }).catch(err => {
+      console.warn(`[AudioManager] Playback waiting or paused for ${track.id}:`, err.message);
+    });
+  }
+
+  loadAudioSource(audioEl, sources) {
+    if (!Array.isArray(sources) || sources.length === 0) return;
+    audioEl.src = sources[0];
+    let fallbackIdx = 1;
+    audioEl.onerror = () => {
+      if (fallbackIdx < sources.length) {
+        console.warn(`[AudioManager] Audio source failed, trying fallback: ${sources[fallbackIdx]}`);
+        audioEl.src = sources[fallbackIdx++];
+        audioEl.load();
+        audioEl.play().catch(() => {});
+      }
+    };
+    audioEl.load();
+  }
+
+  duckWorldBgm() {
+    if (this.bgmAudio && !this.bgmAudio.paused) {
+      this.bgmAudio.pause();
+    }
+    if (this.musicGain && this.ctx && !this.isMusicMuted) {
+      this.musicGain.gain.setValueAtTime(0, this.ctx.currentTime);
+    }
+  }
+
+  restoreWorldBgm() {
+    if (this.isMusicMuted || this.isMuted) return;
+    if (this.bgmAudio && this.bgmUserTriggered && !this.activePriorityTrack) {
+      this.updateBgmVolume();
+      this.bgmAudio.play().catch(() => {});
+    }
+  }
+
+  updatePriorityVolume() {
+    if (!this.priorityAudio || !this.activePriorityTrack) return;
+    const targetVol = (this.isMusicMuted || this.isMuted)
+      ? 0
+      : (this.masterVolume * this.musicVolume * (this.activePriorityTrack.volume || 0.85));
+    try {
+      this.priorityAudio.volume = Math.max(0, Math.min(1, targetVol));
     } catch (_) {}
   }
 
-  exitCasinoAudioZone() {
-    if (!this.inCasinoZone) return;
-    this.inCasinoZone = false;
+  // Convenience helper triggers
+  startBulletMusic() { return this.playPriorityTrack('BULLET_MONICA'); }
+  stopBulletMusic() { return this.stopPriorityTrack('BULLET_MONICA'); }
 
-    // Restore background music smoothly
-    if (this.musicGain && this.ctx && !this.isMusicMuted) {
-      this.musicGain.gain.linearRampToValueAtTime(this.musicVolume, this.ctx.currentTime + 1.5);
-    }
+  startHelicopterMusic() { return this.playPriorityTrack('HELI_OROCHI'); }
+  stopHelicopterMusic() { return this.stopPriorityTrack('HELI_OROCHI'); }
 
-    // Fade out casino audio smoothly
-    if (this.casinoAudio && !this.casinoAudio.paused) {
-      let vol = this.casinoAudio.volume;
-      const fadeInterval = setInterval(() => {
-        vol = Math.max(0, vol - 0.08);
-        if (this.casinoAudio) this.casinoAudio.volume = vol;
-        if (vol <= 0) {
-          clearInterval(fadeInterval);
-          if (this.casinoAudio) this.casinoAudio.pause();
-        }
-      }, 100);
-    }
-  }
+  startSchoolMusic() { return this.playPriorityTrack('SCHOOL_PLAYLIST'); }
+  stopSchoolMusic() { return this.stopPriorityTrack('SCHOOL_PLAYLIST'); }
+
+  startBoatRaceMusic() { return this.playPriorityTrack('BOAT_DHURANDHAR'); }
+  stopBoatRaceMusic() { return this.stopPriorityTrack('BOAT_DHURANDHAR'); }
+
+  startLastLineMusic() { return this.playPriorityTrack('LAST_LINE_HUM_PYAR'); }
+  stopLastLineMusic() { return this.stopPriorityTrack('LAST_LINE_HUM_PYAR'); }
+
+  enterPoolAudioZone() { return this.playPriorityTrack('POOL_NAAL'); }
+  exitPoolAudioZone() { return this.stopPriorityTrack('POOL_NAAL'); }
+
+  enterCasinoAudioZone() { return this.playPriorityTrack('CASINO_ANTHEM'); }
+  exitCasinoAudioZone() { return this.stopPriorityTrack('CASINO_ANTHEM'); }
 
   // --- CASA TOPKA CASINO PROCEDURAL SOUND SYNTHESIS ---
 
