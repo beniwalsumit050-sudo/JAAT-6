@@ -40,6 +40,82 @@ export class AudioManager {
     this.casinoPath = './audio/CASA TOPKA ANTHEM.mpeg';
     this.casinoFallbackPath = './music%20audios/CASA%20TOPKA%20ANTHEM.mpeg';
 
+    // Centralized Priority-Based Music System
+    this.PRIORITY_LEVELS = {
+      MISSION: 100,
+      ACTIVITY: 50,
+      VEHICLE: 30,
+      DEFAULT: 0
+    };
+
+    this.tracks = {
+      BULLET_MONICA: {
+        id: 'BULLET_MONICA',
+        title: 'MONICA',
+        priority: 30,
+        sources: ['./audio/MONICA.mpeg', './music%20audios/MONICA.mpeg'],
+        loop: true,
+        volume: 0.85
+      },
+      HELI_OROCHI: {
+        id: 'HELI_OROCHI',
+        title: 'OROCHI GENSHIN',
+        priority: 30,
+        sources: ['./audio/Orochi Genshin.mp3', './audio/Orochi Genshin.m4a', './music%20audios/Orochi%20Genshin.mp4'],
+        loop: true,
+        volume: 0.85
+      },
+      POOL_NAAL: {
+        id: 'POOL_NAAL',
+        title: 'NAAL NACHNA',
+        priority: 50,
+        sources: ['./audio/naal nachna.mpeg', './music%20audios/naal%20nachna.mpeg'],
+        loop: true,
+        volume: 0.85
+      },
+      CASINO_ANTHEM: {
+        id: 'CASINO_ANTHEM',
+        title: 'CASA TOPKA ANTHEM',
+        priority: 50,
+        sources: ['./audio/CASA TOPKA ANTHEM.mpeg', './music%20audios/CASA%20TOPKA%20ANTHEM.mpeg'],
+        loop: true,
+        volume: 0.85
+      },
+      BOAT_DHURANDHAR: {
+        id: 'BOAT_DHURANDHAR',
+        title: 'DHURANDHAR TITLE TRACK',
+        priority: 100,
+        sources: ['./audio/dhurandhar title track.mpeg', './music%20audios/dhurandhar%20title%20track.mpeg'],
+        loop: true,
+        volume: 0.90
+      },
+      LAST_LINE_HUM_PYAR: {
+        id: 'LAST_LINE_HUM_PYAR',
+        title: 'HUM PYAR KARNE WALE',
+        priority: 100,
+        sources: ['./audio/hum pyar karne wale.mpeg', './music%20audios/hum%20pyar%20karne%20wale.mpeg'],
+        loop: true,
+        volume: 0.90
+      },
+      SCHOOL_PLAYLIST: {
+        id: 'SCHOOL_PLAYLIST',
+        title: 'SCHOOL RESCUE SOUNDTRACK',
+        priority: 100,
+        isPlaylist: true,
+        playlist: [
+          { name: 'RAMBA HO', sources: ['./audio/ramba ho.mpeg', './music%20audios/ramba%20ho.mpeg'] },
+          { name: 'JAAN SE GUZARTE HAI', sources: ['./audio/jaan se guzharte hain.mpeg', './music%20audios/jaan%20se%20guzharte%20hain.mpeg'] }
+        ],
+        loop: true,
+        volume: 0.90
+      }
+    };
+
+    this.activePriorityTrack = null;
+    this.priorityAudio = null;
+    this.playlistIndex = 0;
+    this.priorityFadeInterval = null;
+
     // Auto-ducking & prominence manager
     this.duckTimeout = null;
 
