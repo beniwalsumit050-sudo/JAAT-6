@@ -6,7 +6,7 @@ import * as THREE from 'three';
  * - Coping rim, underwater steps, depth gradient (1.2m shallow to 2.8m deep).
  * - Resort pool deck with sun loungers, umbrellas, palm planters, changing cabanas.
  * - Adult-only NPCs in resort swimwear lounging poolside.
- * - Interactive Changing Cabana: Switch outfit (Default Crimson Jacket <-> Resort Swimwear).
+ * - Interactive Changing Cabana: Switch outfit (Default Black Jacket & Cargo <-> Resort Swimwear).
  * - Water Swimming Physics & Buoyancy: Surface flotation, water ripples, swimming locomotion.
  * - "POOL PARTY CHALLENGE": Mini-activity collecting 5 floating golden rings for ₹5,000 + 200 XP!
  */
@@ -314,7 +314,7 @@ export class SwimmingPoolZone {
       player.currentOutfit = newOutfit;
     }
     audioManager?.playConfirm?.();
-    const outfitLabel = newOutfit === 'SWIMWEAR' ? 'RESORT SWIM SHORTS' : 'CLASSIC CRIMSON JACKET & JEANS';
+    const outfitLabel = newOutfit === 'SWIMWEAR' ? 'RESORT SWIM SHORTS' : 'SUMIT STREETWEAR (BLACK JACKET & CARGO)';
     hud?.showNotification(`👔 OUTFIT CHANGED TO: ${outfitLabel}!`, 'success');
   }
 
