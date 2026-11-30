@@ -30,6 +30,7 @@ export class SwimmingPoolZone {
     this.isChallengeActive = false;
     this.challengeTimer = 0;
     this.collectedRings = 0;
+    this.inPoolAudioZone = false;
 
     this.initPoolBasinAndDeck();
     this.initCabanasAndFurniture();
@@ -246,8 +247,20 @@ export class SwimmingPoolZone {
 
     if (!player || !player.position) return;
 
-    // 3. Swimming Buoyancy & Physics in Pool Water
+    // Pool Music Zone Trigger (NAAL NACHNA soundtrack)
+    const distToPool = Math.hypot(player.position.x - this.centerX, player.position.z - this.centerZ);
     const inWater = this.isInPoolWater(player.position);
+    const inPoolArea = distToPool < 24.0 || inWater;
+
+    if (inPoolArea && !this.inPoolAudioZone) {
+      this.inPoolAudioZone = true;
+      audioManager?.enterPoolAudioZone?.();
+    } else if (!inPoolArea && this.inPoolAudioZone) {
+      this.inPoolAudioZone = false;
+      audioManager?.exitPoolAudioZone?.();
+    }
+
+    // 3. Swimming Buoyancy & Physics in Pool Water
     if (inWater) {
       player.isSwimming = true;
       // Gently pull/float player towards surface
