@@ -147,6 +147,10 @@ export class MissionManager {
     }
   }
 
+  setGPSManager(gps) {
+    this.gpsManager = gps;
+  }
+
   /**
    * Start a registered mission
    */
@@ -161,6 +165,10 @@ export class MissionManager {
     this.activeMission = mission;
     mission.start();
     audioManager?.playMissionStart();
+
+    // Automatically set GPS destination to active mission
+    this.lastObjectiveId = mission.getCurrentObjective ? mission.getCurrentObjective()?.id : null;
+    this.gpsManager?.setMissionDestination(mission);
 
     if (this.onMissionStarted) {
       this.onMissionStarted(mission);
@@ -182,6 +190,8 @@ export class MissionManager {
     if (!this.activeMission) return;
     this.activeMission.reset();
     this.activeMission = null;
+    this.lastObjectiveId = null;
+    this.gpsManager?.clearDestination();
   }
 
   /**
@@ -329,13 +339,22 @@ export class MissionManager {
         if (this.onMissionCompleted) {
           this.onMissionCompleted(this.activeMission, rewardCash, rewardXp);
         }
+        this.gpsManager?.clearDestination();
         this.activeMission = null;
       } else if (this.activeMission.status === 'FAILED') {
         const reason = this.activeMission.failReason;
         if (this.onMissionFailed) {
           this.onMissionFailed(this.activeMission, reason);
         }
+        this.gpsManager?.clearDestination();
         // Retain activeMission reference until player restarts or dismisses
+      } else {
+        // Active mission: track objective progression and dynamically update GPS waypoint
+        const currentObj = this.activeMission.getCurrentObjective?.();
+        if (currentObj && currentObj.id !== this.lastObjectiveId) {
+          this.lastObjectiveId = currentObj.id;
+          this.gpsManager?.setMissionDestination(this.activeMission);
+        }
       }
     }
   }
