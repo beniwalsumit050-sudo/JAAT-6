@@ -165,6 +165,7 @@ export class BoatRaceMission extends Mission {
         this.raceState = 'RACING';
         hud?.showNotification('🟢 GO! GO! GO! FULL THROTTLE!', 'success');
         audioManager?.playConfirm();
+        audioManager?.startBoatRaceMusic?.();
       }
       return;
     }
@@ -224,6 +225,7 @@ export class BoatRaceMission extends Mission {
   finishRace(hud = null, audioManager = null) {
     this.raceState = 'FINISHED';
     this.playerFinished = true;
+    audioManager?.stopBoatRaceMusic?.();
     const isWinner = this.playerPosition === 1;
 
     if (isWinner) {
