@@ -2276,6 +2276,33 @@ export class HUD {
       ctx.restore();
     }
 
+    // Draw GPS Navigation Route on Fullscreen Map
+    if (window.__JAAT6?.gpsManager?.target && this.lastPlayerPos) {
+      const gps = window.__JAAT6.gpsManager;
+      ctx.save();
+      ctx.strokeStyle = gps.type === 'MISSION_START' ? '#facc15' : '#38bdf8';
+      ctx.lineWidth = 3.0 / zoom;
+      ctx.setLineDash([8 / zoom, 6 / zoom]);
+      ctx.lineDashOffset = -gps.time * 25;
+
+      ctx.beginPath();
+      ctx.moveTo(this.lastPlayerPos.x, this.lastPlayerPos.z);
+      ctx.lineTo(gps.target.x, gps.target.z);
+      ctx.stroke();
+
+      // Pulsing waypoint ring
+      ctx.setLineDash([]);
+      ctx.fillStyle = gps.type === 'MISSION_START' ? '#facc15' : '#38bdf8';
+      ctx.beginPath();
+      ctx.arc(gps.target.x, gps.target.z, 9 / zoom, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 2 / zoom;
+      ctx.stroke();
+
+      ctx.restore();
+    }
+
     ctx.restore();
 
     // 12. Update Top Telemetry Readouts
