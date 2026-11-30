@@ -122,6 +122,27 @@ export class DefensiveMission extends Mission {
       this.structureGroup.add(bag);
     });
 
+    // Glowing Defense Perimeter Boundary Ring (Radius: 18m)
+    const ringGeo = new THREE.RingGeometry(17.8, 18.2, 48);
+    const ringMat = new THREE.MeshBasicMaterial({
+      color: 0x06b6d4,
+      side: THREE.DoubleSide,
+      transparent: true,
+      opacity: 0.65
+    });
+    this.boundaryRing = new THREE.Mesh(ringGeo, ringMat);
+    this.boundaryRing.rotation.x = -Math.PI / 2;
+    this.boundaryRing.position.set(this.baseX, 0.12, this.baseZ);
+    this.structureGroup.add(this.boundaryRing);
+
+    // Perimeter warning posts
+    const postMat = new THREE.MeshBasicMaterial({ color: 0xf59e0b });
+    for (let a = 0; a < Math.PI * 2; a += Math.PI / 4) {
+      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 2.0, 8), postMat);
+      post.position.set(this.baseX + Math.cos(a) * 18, 1.0, this.baseZ + Math.sin(a) * 18);
+      this.structureGroup.add(post);
+    }
+
     this.scene.add(this.structureGroup);
   }
 
@@ -133,6 +154,26 @@ export class DefensiveMission extends Mission {
   onStart() {
     this.arrayHealth = this.maxArrayHealth;
     this.currentWave = 1;
+    this.spawnWave(1);
+    window.__JAAT6?.audioManager?.startLastLineMusic?.();
+  }
+
+  onReset() {
+    this.clearEnemies();
+    this.currentWave = 1;
+    this.arrayHealth = this.maxArrayHealth;
+    window.__JAAT6?.audioManager?.stopLastLineMusic?.();
+  }
+
+  fail(reason = 'Mission Failed') {
+    window.__JAAT6?.audioManager?.stopLastLineMusic?.();
+    super.fail(reason);
+  }
+
+  complete() {
+    window.__JAAT6?.audioManager?.stopLastLineMusic?.();
+    super.complete();
+  }
     this.spawnWave(1);
   }
 
