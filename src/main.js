@@ -684,6 +684,8 @@ function initGame() {
             activeVehicle = motorcycle;
           } else if (canRideBuffalo) {
             audioManager.playConfirm();
+            audioManager.stopBulletMusic();
+            audioManager.stopHelicopterMusic();
             buffalo.mount(player);
             cameraController.setDrivingTarget(buffalo, 'BUFFALO');
             hud.setDrivingMode(true, 'RESCUED MURRAH BUFFALO', 48);
