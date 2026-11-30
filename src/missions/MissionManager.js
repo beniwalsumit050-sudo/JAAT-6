@@ -18,6 +18,8 @@ export class MissionManager {
     this.world = world;
     this.missions = new Map();
     this.activeMission = null;
+    this.gpsManager = null;
+    this.lastObjectiveId = null;
 
     // Player Persistent Wallet & Progression
     this.cash = 0;
