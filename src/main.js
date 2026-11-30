@@ -17,6 +17,7 @@ import { VehicleTakeoverManager } from './entities/VehicleTakeoverManager.js';
 import { CasinoGameEngine } from './core/CasinoGameEngine.js';
 import { CasinoUI } from './ui/CasinoUI.js';
 import { MissionSelectUI } from './ui/MissionSelectUI.js';
+import { GPSManager } from './core/GPSManager.js';
 
 /**
  * JAAT-6: Hodal Open World (Milestone 4.1: Weapon & Pre-Mission Loadout System)
@@ -113,6 +114,10 @@ function initGame() {
   const casinoEngine = new CasinoGameEngine(missionManager, audioManager);
   const casinoUI = new CasinoUI(casinoEngine, missionManager, audioManager, hud);
   const missionSelectUI = new MissionSelectUI(missionManager, audioManager, player, hud);
+
+  // 9C. Centralized Tactical GPS Navigation System & 3D Waypoint Arrow
+  const gpsManager = new GPSManager(engine.scene, engine.camera);
+  missionManager.setGPSManager(gpsManager);
 
   // Bind Header & World Map Mission Select Buttons
   const headerMissionBtn = document.getElementById('btn-open-missions');
