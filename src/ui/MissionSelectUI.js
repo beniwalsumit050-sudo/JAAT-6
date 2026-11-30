@@ -136,17 +136,20 @@ export class MissionSelectUI {
         return;
       }
 
-      // Fast Travel / Teleport to Mission Contact
+      // Fast Travel / Set GPS Navigation to Mission Contact
       const travelBtn = e.target.closest('.btn-fast-travel');
       if (travelBtn) {
         const id = travelBtn.dataset.missionId;
         const mission = this.missionManager?.getMission(id);
-        if (mission && mission.startPos && this.player) {
+        if (mission && mission.startPos) {
           this.audioManager?.playConfirm();
-          this.player.position.set(mission.startPos.x, mission.startPos.y || 0.1, mission.startPos.z);
+          window.__JAAT6?.gpsManager?.setMissionDestination(mission);
+          if (this.player) {
+            this.player.position.set(mission.startPos.x, mission.startPos.y || 0.1, mission.startPos.z);
+          }
           this.close();
           if (this.hud && this.hud.showLocationBanner) {
-            this.hud.showLocationBanner(mission.title, `Traveled to ${mission.contactName} (${mission.locationName})`);
+            this.hud.showLocationBanner(mission.title, `GPS Active • Contact: ${mission.contactName}`);
           }
         }
         return;
