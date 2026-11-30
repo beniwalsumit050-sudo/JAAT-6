@@ -145,6 +145,7 @@ function initGame() {
     cameraController,
     world,
     missionManager,
+    gpsManager,
     casinoZone,
     casinoEngine,
     casinoUI,
@@ -1181,8 +1182,9 @@ function initGame() {
       npcManager.update(delta, activePosition, activeVehicle, isGunfire);
     }
 
-    // HUD & Minimap update
+    // HUD, GPS & Minimap update
     if (isGameplay) {
+      gpsManager.update(delta, activePosition, cameraController);
       hud.update(
         delta,
         activePosition,
