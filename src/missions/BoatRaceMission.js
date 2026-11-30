@@ -145,6 +145,17 @@ export class BoatRaceMission extends Mission {
     this.aiRacers.forEach(ai => ai.reset(ai.boat.position, Math.PI / 4));
   }
 
+  onReset() {
+    this.raceState = 'COUNTDOWN';
+    this.countdownTimer = 3.99;
+    this.raceTimer = 0;
+    this.playerLap = 1;
+    this.playerWpIndex = 0;
+    this.playerPosition = 1;
+    this.playerFinished = false;
+    window.__JAAT6?.audioManager?.stopBoatRaceMusic?.();
+  }
+
   update(delta, input, audioManager = null, hud = null) {
     // Update buoys gentle bobbing
     if (this.buoyGroup) {
