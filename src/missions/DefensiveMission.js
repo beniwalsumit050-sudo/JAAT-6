@@ -243,26 +243,38 @@ export class DefensiveMission extends Mission {
 
     // 2. Update Wave Enemies
     let aliveEnemies = 0;
+    let perimeterBreached = false;
     this.enemies.forEach(guard => {
       if (!guard.isDead && !guard.isDefeated && guard.health > 0) {
         aliveEnemies++;
 
         // Enemies advance towards the console or engage player
-        const distToConsole = guard.position.distanceTo(this.consolePos);
-        if (distToConsole < 14.0) {
-          // Attack array console
-          this.arrayHealth = Math.max(0, this.arrayHealth - delta * 12.0);
+        const distToCenter = Math.hypot(guard.position.x - this.baseX, guard.position.z - this.baseZ);
+        if (distToCenter < 18.0) {
+          perimeterBreached = true;
+          // Inflict boundary defense breach damage
+          this.arrayHealth = Math.max(0, this.arrayHealth - delta * 15.0);
         }
 
         guard.update(delta, player, audioManager);
       }
     });
 
+    // Animate glowing boundary ring
+    if (this.boundaryRing && this.boundaryRing.material) {
+      this.boundaryRing.material.opacity = 0.5 + Math.sin(Date.now() * 0.006) * 0.25;
+      this.boundaryRing.material.color.setHex(perimeterBreached ? 0xef4444 : 0x06b6d4);
+    }
+
     // 3. Update Objective HUD Readout
     const objPercent = Math.round((this.arrayHealth / this.maxArrayHealth) * 100);
     const obj = this.getCurrentObjective();
     if (obj) {
-      obj.text = `Wave ${this.currentWave}/3 | Hostiles Remaining: ${aliveEnemies} | Array Health: ${objPercent}%`;
+      if (perimeterBreached) {
+        obj.text = `⚠️ PERIMETER BREACHED! Wave ${this.currentWave}/3 | Hostiles: ${aliveEnemies} | Array Health: ${objPercent}%`;
+      } else {
+        obj.text = `Hold Fortified Rooftop: Wave ${this.currentWave}/3 | Hostiles: ${aliveEnemies} | Array Health: ${objPercent}%`;
+      }
     }
 
     // 4. Wave Completion Check
