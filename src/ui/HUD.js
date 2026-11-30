@@ -1551,6 +1551,11 @@ export class HUD {
       });
     }
 
+    // Draw GPS Navigation Route on Minimap Radar
+    if (window.__JAAT6?.gpsManager) {
+      window.__JAAT6.gpsManager.drawMinimapRoute(ctx, centerPos, centerRot, scale);
+    }
+
     ctx.restore();
 
     // Draw Active Heading Arrow in Center
