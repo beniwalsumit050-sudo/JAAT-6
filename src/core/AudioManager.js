@@ -642,6 +642,7 @@ export class AudioManager {
       this.masterGain.gain.setValueAtTime(this.masterVolume, this.ctx.currentTime);
     }
     this.updateBgmVolume();
+    this.updatePriorityVolume();
     this.saveSettings();
   }
 
@@ -651,6 +652,7 @@ export class AudioManager {
       this.musicGain.gain.setValueAtTime(this.isMusicMuted ? 0 : this.musicVolume, this.ctx.currentTime);
     }
     this.updateBgmVolume();
+    this.updatePriorityVolume();
     this.saveSettings();
   }
 
@@ -668,6 +670,7 @@ export class AudioManager {
       this.musicGain.gain.setValueAtTime(this.isMusicMuted ? 0 : this.musicVolume, this.ctx.currentTime);
     }
     this.updateBgmVolume();
+    this.updatePriorityVolume();
     if (this.casinoAudio) {
       this.casinoAudio.volume = this.isMusicMuted ? 0 : 0.85;
     }
