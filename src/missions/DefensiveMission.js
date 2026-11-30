@@ -174,8 +174,6 @@ export class DefensiveMission extends Mission {
     window.__JAAT6?.audioManager?.stopLastLineMusic?.();
     super.complete();
   }
-    this.spawnWave(1);
-  }
 
   spawnWave(waveNum) {
     this.currentWave = waveNum;
