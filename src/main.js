@@ -531,6 +531,8 @@ function initGame() {
           const commandeered = takeoverManager.takeoverNearbyVehicle(player, cameraController, hud, audioManager);
           if (commandeered) {
             activeVehicle = commandeered;
+            audioManager.stopBulletMusic();
+            audioManager.stopHelicopterMusic();
             mobileControls.setDrivingMode(true);
           }
         }
@@ -645,6 +647,7 @@ function initGame() {
           } else if (canEnterHeli) {
             audioManager.playConfirm();
             audioManager.startHelicopterEngine();
+            audioManager.startHelicopterMusic();
 
             helicopter.enter(player);
             cameraController.setDrivingTarget(helicopter, 'HELI');
@@ -657,6 +660,8 @@ function initGame() {
           } else if (canDriveBMW) {
             audioManager.playConfirm();
             audioManager.startCarEngine();
+            audioManager.stopBulletMusic();
+            audioManager.stopHelicopterMusic();
 
             bmw.enter(player);
             cameraController.setDrivingTarget(bmw, 'CAR');
@@ -668,6 +673,7 @@ function initGame() {
           } else if (canRideBike) {
             audioManager.playConfirm();
             audioManager.startMotorcycleEngine();
+            audioManager.startBulletMusic();
 
             motorcycle.mount(player);
             cameraController.setDrivingTarget(motorcycle, 'BIKE');
@@ -843,6 +849,7 @@ function initGame() {
           inputManager.keys.exitVehicle = false;
           audioManager.playConfirm();
           audioManager.stopMotorcycleEngine();
+          audioManager.stopBulletMusic();
 
           motorcycle.dismount(player, engine.scene);
           cameraController.setDrivingTarget(null);
@@ -991,6 +998,7 @@ function initGame() {
           if (helicopter.canExit()) {
             audioManager.playConfirm();
             audioManager.stopHelicopterEngine();
+            audioManager.stopHelicopterMusic();
 
             helicopter.exit(player, engine.scene);
             cameraController.setDrivingTarget(null);
