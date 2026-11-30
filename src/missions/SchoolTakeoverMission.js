@@ -208,6 +208,9 @@ export class SchoolTakeoverMission extends Mission {
 
     // Reset and position all gang members
     this.guards.forEach((g) => g.reset());
+
+    // Start School Rescue Mission Soundtrack (RAMBA HO + JAAN SE GUZARTE HAI sequential playlist)
+    window.__JAAT6?.audioManager?.startSchoolMusic?.();
   }
 
   onReset() {
@@ -215,6 +218,12 @@ export class SchoolTakeoverMission extends Mission {
     this.hasSecuredRegistry = false;
     this.currentFloorName = 'GROUND FLOOR';
     this.guards.forEach((g) => g.reset());
+    window.__JAAT6?.audioManager?.stopSchoolMusic?.();
+  }
+
+  fail(reason = 'Mission Failed') {
+    window.__JAAT6?.audioManager?.stopSchoolMusic?.();
+    super.fail(reason);
   }
 
   onUpdate(delta, player, world, audioManager, inputManager) {
@@ -338,6 +347,7 @@ export class SchoolTakeoverMission extends Mission {
     this.completeObjective(6);
 
     audioManager?.playConfirm();
+    audioManager?.stopSchoolMusic?.();
     this.complete();
     return true;
   }
