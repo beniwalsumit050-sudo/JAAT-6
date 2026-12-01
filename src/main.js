@@ -840,31 +840,21 @@ function initGame() {
 
         // 3. Update HUD Speedometer, status & vehicle health
         hud.updateVehicleHUD(motorcycle.getSpeedKmh(), motorcycle.getDriveStatus(), 'N/A', 'CHASE', motorcycle.health);
-        hud.setInteractionPrompt(true, 'DISMOUNT ROYAL BULLET');
+        hud.setInteractionPrompt(true, '[ E ] EXIT ROYAL BULLET 350');
         mobileControls.setInteractButton(true, 'EXIT');
 
-        // 4. Dismount trigger (F key, E interact, or touch exit)
+        // 4. Dismount trigger (E key, F key, or touch exit)
         const exitBike = interactTriggered || inputManager.consumeExit() || inputManager.keys.exitVehicle;
         if (exitBike) {
           inputManager.keys.exitVehicle = false;
-          audioManager.playConfirm();
-          audioManager.stopMotorcycleEngine();
-          audioManager.stopBulletMusic();
-
-          motorcycle.dismount(player, engine.scene);
-          cameraController.setDrivingTarget(null);
-          hud.setDrivingMode(false);
-          hud.setInteractionPrompt(false);
-          mobileControls.setDrivingMode(false);
-          mobileControls.setInteractButton(false);
-          activeVehicle = null;
+          if (takeoverManager.exitVehicle(activeVehicle, player, cameraController, hud, audioManager, mobileControls)) {
+            activeVehicle = null;
+          }
         }
-      } else if (activeVehicle === buffalo) {
-        // --- RIDING RESCUED MURRAH BUFFALO STATE ---
-        // 1. Update buffalo 4-legged locomotion, gait animations & building collisions
-        buffalo.update(delta, inputManager, world.getBuildings());
+      } else if (activeVehicle && activeVehicle.isRideable) {
+        // --- RIDING MURRAH BUFFALO STATE (Free-Roam OR Liberated Mission Buffalo) ---
+        activeVehicle.update(delta, inputManager, world.getBuildings());
 
-        // Holster weapons & reset on-foot aim mode while riding
         combatSystem.update(delta, inputManager, [], true, true);
         cameraController.setAimMode(false, false, false);
         hud.setAimReticleVisible(false);
@@ -872,26 +862,18 @@ function initGame() {
         hud.updateAmmoHUD(null);
         mobileControls.setZoomVisible(false);
 
-        // 2. Update HUD Speedometer & status (WALK / TROT / GALLOP)
-        const currentSpeed = buffalo.getSpeedKmh();
-        const driveStatus = buffalo.getDriveStatus();
+        const currentSpeed = activeVehicle.getSpeedKmh();
+        const driveStatus = activeVehicle.getDriveStatus();
         hud.updateVehicleHUD(currentSpeed, driveStatus, 'N/A', 'CHASE');
-        hud.setInteractionPrompt(true, 'DISMOUNT BUFFALO (F / E)');
+        hud.setInteractionPrompt(true, '[ E ] DISMOUNT BUFFALO');
         mobileControls.setInteractButton(true, 'EXIT');
 
-        // 3. Dismount trigger (F key, E interact, or mobile touch button)
         const exitBuffalo = interactTriggered || inputManager.consumeExit() || inputManager.keys.exitVehicle;
         if (exitBuffalo) {
           inputManager.keys.exitVehicle = false;
-          audioManager.playConfirm();
-
-          buffalo.dismount(player, engine.scene);
-          cameraController.setDrivingTarget(null);
-          hud.setDrivingMode(false);
-          hud.setInteractionPrompt(false);
-          mobileControls.setDrivingMode(false);
-          mobileControls.setInteractButton(false);
-          activeVehicle = null;
+          if (takeoverManager.exitVehicle(activeVehicle, player, cameraController, hud, audioManager, mobileControls)) {
+            activeVehicle = null;
+          }
         }
       } else if (activeVehicle === helicopter) {
         // --- PILOTING MILITARY HELICOPTER STATE ---
