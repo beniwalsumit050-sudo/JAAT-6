@@ -1709,47 +1709,155 @@ export class AudioManager {
   // =========================================================================
 
   /**
-   * Request to play a track by trackId. Respects hierarchical priorities:
-   * MISSION (100) > ACTIVITY (50) > VEHICLE (30) > DEFAULT WORLD BGM (0).
-   * Automatically ducks world BGM, prevents duplicate tracks, and fades in smoothly.
+   * Emits real-time audio state to UI / Debug Overlay listeners
+   */
+  emitDebugState() {
+    if (typeof this.onAudioStateChange === 'function') {
+      this.onAudioStateChange(this.getAudioDebugState());
+    }
+  }
+
+  /**
+   * Returns accurate live diagnostics for the Audio Debug Panel
+   */
+  getAudioDebugState() {
+    const activeEl = this.activePriorityTrack ? this.priorityAudio : this.bgmAudio;
+    const isActuallyPlaying = Boolean(activeEl && !activeEl.paused && !activeEl.ended && activeEl.readyState >= 2);
+    const effectiveStatus = (this.isMusicMuted || this.isMuted)
+      ? 'MUTED'
+      : (isActuallyPlaying ? 'PLAYING' : this.musicStatus);
+
+    return {
+      trackName: this.currentTrackDisplayName || 'NONE',
+      trackId: this.activePriorityTrack ? this.activePriorityTrack.id : (this.bgmPlaying ? 'WORLD_BGM' : 'NONE'),
+      priority: this.activePriorityTrack ? this.activePriorityTrack.priority : 0,
+      source: this.currentMusicSource || activeEl?.currentSrc || 'NONE',
+      status: effectiveStatus,
+      volumePct: Math.round((this.isMusicMuted || this.isMuted) ? 0 : this.masterVolume * this.musicVolume * 100),
+      ctxState: this.ctx ? this.ctx.state : 'uninitialized',
+      error: this.lastAudioError || '',
+      activeRequests: { ...this.activeRequests }
+    };
+  }
+
+  /**
+   * Registers a music track request in its priority context slot and reconciles active playback.
+   * Priority Order: MISSION (100) > ACTIVITY (60) > HELICOPTER (40) > BULLET (30) > DEFAULT (0)
    */
   playPriorityTrack(trackId, force = false) {
     const track = this.tracks[trackId];
     if (!track) {
-      console.warn(`[AudioManager] Track ID not found: ${trackId}`);
+      this.lastAudioError = `Unknown track ID: ${trackId}`;
+      this.emitDebugState();
       return false;
     }
 
-    // If currently playing a track with strictly HIGHER priority, do not override unless forced
-    if (this.activePriorityTrack && this.activePriorityTrack.priority > track.priority && !force) {
-      console.log(`[AudioManager] Track ${trackId} (priority ${track.priority}) deferred: Active track ${this.activePriorityTrack.id} has higher priority (${this.activePriorityTrack.priority})`);
-      return false;
-    }
+    const slot = track.contextKey || 'ACTIVITY';
+    this.activeRequests[slot] = trackId;
 
-    // If already playing this track, avoid restarting or duplicating
-    if (this.activePriorityTrack && this.activePriorityTrack.id === trackId && this.priorityAudio && !this.priorityAudio.paused) {
-      return true;
-    }
-
-    console.log(`[AudioManager] Starting priority music track: ${track.title} (${track.id}) [Priority: ${track.priority}]`);
-    this.activePriorityTrack = track;
-    this.playlistIndex = 0;
-
-    // Duck or pause world background music
-    this.duckWorldBgm();
-
-    // Start playback
-    this.startTrackPlayback(track);
-    return true;
+    return this.reconcileMusic(force);
   }
 
   /**
-   * Stop track with smooth fade out. If matching currently playing track, restores world BGM.
+   * Clears a music track request from its priority context slot and restores the next highest active track or BGM.
    */
   stopPriorityTrack(trackId) {
-    if (!this.activePriorityTrack || this.activePriorityTrack.id !== trackId) return;
+    const track = this.tracks[trackId];
+    if (!track) return;
 
-    console.log(`[AudioManager] Stopping priority music track: ${this.activePriorityTrack.title} (${trackId})`);
+    const slot = track.contextKey || 'ACTIVITY';
+    if (this.activeRequests[slot] === trackId) {
+      this.activeRequests[slot] = null;
+    } else {
+      // Fallback: search all slots just in case
+      Object.keys(this.activeRequests).forEach((k) => {
+        if (this.activeRequests[k] === trackId) this.activeRequests[k] = null;
+      });
+    }
+
+    this.reconcileMusic();
+  }
+
+  /**
+   * Clears all mission-level music (on complete, fail, cancel, abandon, or switch)
+   */
+  clearMissionMusic() {
+    if (this.activeRequests.MISSION) {
+      this.activeRequests.MISSION = null;
+      this.reconcileMusic();
+    }
+  }
+
+  /**
+   * Clears all vehicle-level music when entering a non-music vehicle or returning on foot
+   */
+  clearVehicleMusic() {
+    let changed = false;
+    if (this.activeRequests.HELICOPTER) {
+      this.activeRequests.HELICOPTER = null;
+      changed = true;
+    }
+    if (this.activeRequests.BULLET) {
+      this.activeRequests.BULLET = null;
+      changed = true;
+    }
+    if (changed) this.reconcileMusic();
+  }
+
+  /**
+   * Evaluates all active requests by priority and smoothly transitions to the single winner.
+   * Guarantees zero simultaneous tracks and zero unwanted restarts.
+   */
+  reconcileMusic(force = false) {
+    const candidateIds = [
+      this.activeRequests.MISSION,
+      this.activeRequests.ACTIVITY,
+      this.activeRequests.HELICOPTER,
+      this.activeRequests.BULLET
+    ].filter(Boolean);
+
+    let winner = null;
+    for (const id of candidateIds) {
+      const t = this.tracks[id];
+      if (t && (!winner || t.priority > winner.priority)) {
+        winner = t;
+      }
+    }
+
+    // Case 1: Higher/equal priority track won
+    if (winner) {
+      // Already active and actively playing -> do NOT restart or duplicate
+      if (
+        !force &&
+        this.activePriorityTrack &&
+        this.activePriorityTrack.id === winner.id &&
+        this.priorityAudio &&
+        !this.priorityAudio.paused
+      ) {
+        return true;
+      }
+
+      this.activePriorityTrack = winner;
+      this.playlistIndex = 0;
+      this.pendingBlockedTrackId = null;
+
+      // Ensure ambient BGM is stopped cleanly so only one track plays
+      this.duckWorldBgm();
+      this.startTrackPlayback(winner);
+      return true;
+    }
+
+    // Case 2: No active priority requests -> fade out priorityAudio and restore World BGM
+    this.pendingBlockedTrackId = null;
+    if (this.activePriorityTrack || (this.priorityAudio && !this.priorityAudio.paused)) {
+      this.fadeOutPriorityAndRestoreBgm();
+    } else {
+      this.restoreWorldBgm();
+    }
+    return false;
+  }
+
+  fadeOutPriorityAndRestoreBgm() {
     if (this.priorityFadeInterval) {
       clearInterval(this.priorityFadeInterval);
       this.priorityFadeInterval = null;
@@ -1759,25 +1867,35 @@ export class AudioManager {
     this.activePriorityTrack = null;
 
     if (audio && !audio.paused) {
+      this.musicStatus = 'FADING_OUT';
+      this.emitDebugState();
       let curVol = audio.volume;
-      const fadeOut = setInterval(() => {
-        curVol = Math.max(0, curVol - 0.12);
+      this.priorityFadeInterval = setInterval(() => {
+        curVol = Math.max(0, curVol - 0.14);
         try { audio.volume = curVol; } catch (_) {}
-        if (curVol <= 0) {
-          clearInterval(fadeOut);
+        if (curVol <= 0.01) {
+          clearInterval(this.priorityFadeInterval);
+          this.priorityFadeInterval = null;
           try {
             audio.pause();
             audio.currentTime = 0;
           } catch (_) {}
+          this.currentTrackDisplayName = 'NONE';
+          this.currentMusicSource = '';
           this.restoreWorldBgm();
         }
-      }, 50);
+      }, 45);
     } else {
+      this.currentTrackDisplayName = 'NONE';
+      this.currentMusicSource = '';
       this.restoreWorldBgm();
     }
   }
 
   startTrackPlayback(track) {
+    this.init();
+    this.resume();
+
     if (this.priorityFadeInterval) {
       clearInterval(this.priorityFadeInterval);
       this.priorityFadeInterval = null;
@@ -1788,27 +1906,55 @@ export class AudioManager {
       this.priorityAudio.id = 'jaat6-priority-track';
       this.priorityAudio.preload = 'auto';
 
-      // Connect to Web Audio graph if available
-      try {
-        if (this.ctx && this.musicGain) {
-          const src = this.ctx.createMediaElementSource(this.priorityAudio);
-          src.connect(this.musicGain);
+      this.priorityAudio.addEventListener('playing', () => {
+        if (this.activePriorityTrack) {
+          this.lastAudioError = '';
+          this.musicStatus = (this.isMusicMuted || this.isMuted) ? 'MUTED' : 'PLAYING';
+          this.currentMusicSource = this.priorityAudio.currentSrc || this.currentMusicSource;
+          this.emitDebugState();
         }
-      } catch (_) {}
+      });
 
-      // Handle playlist sequential progression
+      this.priorityAudio.addEventListener('pause', () => {
+        if (this.activePriorityTrack && this.musicStatus === 'PLAYING') {
+          this.musicStatus = 'PAUSED';
+          this.emitDebugState();
+        }
+      });
+
+      // Handle playlist sequential progression cleanly
       this.priorityAudio.addEventListener('ended', () => {
         if (this.activePriorityTrack && this.activePriorityTrack.isPlaylist) {
           this.playlistIndex = (this.playlistIndex + 1) % this.activePriorityTrack.playlist.length;
           const nextItem = this.activePriorityTrack.playlist[this.playlistIndex];
-          console.log(`[AudioManager] Playlist advancing to track: ${nextItem.name}`);
+          this.currentTrackDisplayName = `${nextItem.name} (${this.playlistIndex + 1}/${this.activePriorityTrack.playlist.length})`;
+          console.log(`[AudioManager] Playlist advancing to: ${this.currentTrackDisplayName}`);
           this.loadAudioSource(this.priorityAudio, nextItem.sources);
-          this.priorityAudio.play().catch(() => {});
+          this.priorityAudio.play().catch((err) => {
+            this.lastAudioError = err?.message || 'Playlist advance failed';
+            this.musicStatus = 'ERROR';
+            this.emitDebugState();
+          });
         }
       });
     }
 
-    const sources = track.isPlaylist ? track.playlist[this.playlistIndex].sources : track.sources;
+    // Pause first to ensure clean swap before loading new track
+    if (!this.priorityAudio.paused) {
+      try {
+        this.priorityAudio.pause();
+        this.priorityAudio.currentTime = 0;
+      } catch (_) {}
+    }
+
+    const activeItem = track.isPlaylist ? track.playlist[this.playlistIndex] : null;
+    const sources = activeItem ? activeItem.sources : track.sources;
+    this.currentTrackDisplayName = activeItem
+      ? `${activeItem.name} (${this.playlistIndex + 1}/${track.playlist.length})`
+      : track.title;
+    this.musicStatus = 'LOADING';
+    this.lastAudioError = '';
+
     this.loadAudioSource(this.priorityAudio, sources);
     this.priorityAudio.loop = !track.isPlaylist;
     this.priorityAudio.volume = 0;
@@ -1817,63 +1963,191 @@ export class AudioManager {
       ? 0
       : Math.max(0, Math.min(1, this.masterVolume * this.musicVolume * (track.volume || 0.85)));
 
+    this.emitDebugState();
+
     this.priorityAudio.play().then(() => {
+      this.pendingBlockedTrackId = null;
+      this.bgmUserTriggered = true;
+      this.lastAudioError = '';
+      this.musicStatus = (this.isMusicMuted || this.isMuted) ? 'MUTED' : 'PLAYING';
+      this.currentMusicSource = this.priorityAudio.currentSrc || sources[0];
+      this.emitDebugState();
+
       let curVol = 0;
       this.priorityFadeInterval = setInterval(() => {
-        curVol = Math.min(targetVol, curVol + 0.1);
+        if (!this.activePriorityTrack || this.activePriorityTrack.id !== track.id) {
+          clearInterval(this.priorityFadeInterval);
+          this.priorityFadeInterval = null;
+          return;
+        }
+        curVol = Math.min(targetVol, curVol + 0.12);
         if (this.priorityAudio) {
-          this.priorityAudio.volume = (this.isMusicMuted || this.isMuted) ? 0 : curVol;
+          const liveTarget = (this.isMusicMuted || this.isMuted)
+            ? 0
+            : Math.max(0, Math.min(1, this.masterVolume * this.musicVolume * (track.volume || 0.85)));
+          this.priorityAudio.volume = Math.min(liveTarget, curVol);
         }
         if (curVol >= targetVol) {
           clearInterval(this.priorityFadeInterval);
           this.priorityFadeInterval = null;
         }
-      }, 60);
-    }).catch(err => {
-      console.warn(`[AudioManager] Playback waiting or paused for ${track.id}:`, err.message);
+      }, 50);
+    }).catch((err) => {
+      const isAutoplay = err?.name === 'NotAllowedError';
+      this.musicStatus = isAutoplay ? 'AUTOPLAY_BLOCKED' : 'ERROR';
+      this.lastAudioError = err?.message || 'Playback rejected by browser';
+      if (isAutoplay) {
+        this.pendingBlockedTrackId = track.id;
+        this.onAutoplayBlocked?.(this.lastAudioError);
+      }
+      console.warn(`[AudioManager] Playback rejected for ${track.id}:`, this.lastAudioError);
+      this.emitDebugState();
     });
   }
 
   loadAudioSource(audioEl, sources) {
     if (!Array.isArray(sources) || sources.length === 0) return;
-    audioEl.src = sources[0];
-    let fallbackIdx = 1;
+    let idx = 0;
+    const trySource = (i) => {
+      this.currentMusicSource = sources[i];
+      audioEl.src = sources[i];
+      audioEl.load();
+    };
+
     audioEl.onerror = () => {
-      if (fallbackIdx < sources.length) {
-        console.warn(`[AudioManager] Audio source failed, trying fallback: ${sources[fallbackIdx]}`);
-        audioEl.src = sources[fallbackIdx++];
-        audioEl.load();
+      const errCode = audioEl.error?.code;
+      idx++;
+      if (idx < sources.length) {
+        console.warn(`[AudioManager] Source failed (code ${errCode}), trying fallback: ${sources[idx]}`);
+        trySource(idx);
         audioEl.play().catch(() => {});
+      } else {
+        this.lastAudioError = `Failed to load/decode audio: ${sources.join(', ')} (MediaError code ${errCode || '?'})`;
+        this.musicStatus = 'ERROR';
+        console.error('[AudioManager]', this.lastAudioError);
+        this.emitDebugState();
       }
     };
-    audioEl.load();
+
+    trySource(0);
   }
 
   duckWorldBgm() {
-    if (this.bgmAudio && !this.bgmAudio.paused) {
-      this.bgmAudio.pause();
+    if (this.bgmFadeInterval) {
+      clearInterval(this.bgmFadeInterval);
+      this.bgmFadeInterval = null;
     }
-    if (this.musicGain && this.ctx && !this.isMusicMuted) {
-      this.musicGain.gain.setValueAtTime(0, this.ctx.currentTime);
+    if (this.bgmAudio && !this.bgmAudio.paused) {
+      let vol = this.bgmAudio.volume;
+      this.bgmFadeInterval = setInterval(() => {
+        vol = Math.max(0, vol - 0.16);
+        try { this.bgmAudio.volume = vol; } catch (_) {}
+        if (vol <= 0.01) {
+          clearInterval(this.bgmFadeInterval);
+          this.bgmFadeInterval = null;
+          try { this.bgmAudio.pause(); } catch (_) {}
+          this.bgmPlaying = false;
+        }
+      }, 35);
     }
   }
 
   restoreWorldBgm() {
-    if (this.isMusicMuted || this.isMuted) return;
-    if (this.bgmAudio && this.bgmUserTriggered && !this.activePriorityTrack) {
-      this.updateBgmVolume();
-      this.bgmAudio.play().catch(() => {});
+    if (this.activePriorityTrack) return;
+    if (this.isMusicMuted || this.isMuted) {
+      this.musicStatus = 'MUTED';
+      this.emitDebugState();
+      return;
+    }
+    if (this.bgmAudio && this.bgmUserTriggered) {
+      if (this.bgmFadeInterval) {
+        clearInterval(this.bgmFadeInterval);
+        this.bgmFadeInterval = null;
+      }
+      const targetVol = Math.max(0, Math.min(1, this.masterVolume * this.musicVolume));
+      this.bgmAudio.volume = 0;
+      this.bgmAudio.play().then(() => {
+        this.bgmPlaying = true;
+        this.musicStatus = 'PLAYING';
+        this.currentTrackDisplayName = 'OPEN WORLD BGM';
+        this.currentMusicSource = this.bgmAudio.currentSrc || this.bgmPath;
+        this.lastAudioError = '';
+        this.emitDebugState();
+
+        let curVol = 0;
+        this.bgmFadeInterval = setInterval(() => {
+          if (this.activePriorityTrack) {
+            clearInterval(this.bgmFadeInterval);
+            this.bgmFadeInterval = null;
+            return;
+          }
+          curVol = Math.min(targetVol, curVol + 0.10);
+          if (this.bgmAudio) this.bgmAudio.volume = (this.isMusicMuted || this.isMuted) ? 0 : curVol;
+          if (curVol >= targetVol) {
+            clearInterval(this.bgmFadeInterval);
+            this.bgmFadeInterval = null;
+          }
+        }, 50);
+      }).catch((err) => {
+        const isAutoplay = err?.name === 'NotAllowedError';
+        this.musicStatus = isAutoplay ? 'AUTOPLAY_BLOCKED' : 'ERROR';
+        this.lastAudioError = err?.message || 'Could not resume BGM';
+        this.emitDebugState();
+      });
+    } else {
+      this.musicStatus = 'IDLE';
+      this.emitDebugState();
     }
   }
 
   updatePriorityVolume() {
-    if (!this.priorityAudio || !this.activePriorityTrack) return;
+    if (!this.priorityAudio || !this.activePriorityTrack) {
+      this.emitDebugState();
+      return;
+    }
     const targetVol = (this.isMusicMuted || this.isMuted)
       ? 0
       : (this.masterVolume * this.musicVolume * (this.activePriorityTrack.volume || 0.85));
     try {
       this.priorityAudio.volume = Math.max(0, Math.min(1, targetVol));
     } catch (_) {}
+    this.emitDebugState();
+  }
+
+  /**
+   * Settings Audio Test Helper: verifies both Web Audio API synth chime AND HTML5 music output
+   */
+  async playTestMusicSample() {
+    this.init();
+    this.resume();
+    this.bgmUserTriggered = true;
+
+    // 1. Audible verification chime via Web Audio SFX bus
+    this.playConfirm();
+
+    // 2. Test actual music playback (priority track if active, else World BGM)
+    try {
+      if (this.activePriorityTrack && this.priorityAudio) {
+        this.updatePriorityVolume();
+        await this.priorityAudio.play();
+      } else {
+        if (!this.bgmAudio) this.initBgmElement();
+        this.updateBgmVolume();
+        if (this.bgmAudio.paused) {
+          await this.bgmAudio.play();
+          this.bgmPlaying = true;
+        }
+      }
+      this.lastAudioError = '';
+      this.musicStatus = (this.isMusicMuted || this.isMuted) ? 'MUTED' : 'PLAYING';
+      this.emitDebugState();
+      return { ok: true, state: this.getAudioDebugState() };
+    } catch (err) {
+      this.lastAudioError = err?.message || 'Test playback failed';
+      this.musicStatus = err?.name === 'NotAllowedError' ? 'AUTOPLAY_BLOCKED' : 'ERROR';
+      this.emitDebugState();
+      return { ok: false, error: this.lastAudioError, state: this.getAudioDebugState() };
+    }
   }
 
   // Convenience helper triggers
