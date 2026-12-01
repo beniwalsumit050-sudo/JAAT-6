@@ -22,6 +22,7 @@ import { InteriorManager } from './world/InteriorManager.js';
 import { BusinessManager } from './world/BusinessManager.js';
 import { PropertyManager } from './world/PropertyManager.js';
 import { GarageManager } from './world/GarageManager.js';
+import { LifestyleActivityManager } from './world/LifestyleActivityManager.js';
 
 /**
  * JAAT-6: Hodal Open World (Milestone 4.1: Weapon & Pre-Mission Loadout System)
@@ -86,6 +87,7 @@ function initGame() {
   const businessManager = new BusinessManager();
   const propertyManager = new PropertyManager(interiorManager);
   const garageManager = new GarageManager(propertyManager);
+  const lifestyleManager = new LifestyleActivityManager();
   const policeManager = new PoliceManager(engine.scene);
   const takeoverManager = new VehicleInteractionManager(engine.scene, {
     world,
