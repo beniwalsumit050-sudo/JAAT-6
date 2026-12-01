@@ -188,7 +188,10 @@ export class InputManager {
 
     this.canvas.addEventListener('click', () => {
       if (!this.isPointerLocked && document.pointerLockElement !== this.canvas) {
-        this.canvas.requestPointerLock?.();
+        try {
+          const lockPromise = this.canvas.requestPointerLock?.();
+          if (lockPromise && typeof lockPromise.catch === 'function') lockPromise.catch(() => {});
+        } catch {}
       }
     });
 

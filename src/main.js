@@ -437,7 +437,10 @@ function initGame() {
       }, 400);
 
       if (window.innerWidth > 768) {
-        canvas.requestPointerLock?.();
+        try {
+          const lockPromise = canvas.requestPointerLock?.();
+          if (lockPromise && typeof lockPromise.catch === 'function') lockPromise.catch(() => {});
+        } catch {}
       }
     });
   }
