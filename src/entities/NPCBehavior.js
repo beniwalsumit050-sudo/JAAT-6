@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { buildWorldCharacterProfile } from './characters/CharacterProfiles.js';
 import { buildWorldCharacterRig } from './characters/WorldCharacterBuilder.js';
 import { CharacterAnimationController } from './characters/CharacterAnimationController.js';
+import { NPCSocialProfile } from './characters/NPCSocialSystem.js';
 
 /**
  * NPCBehavior represents a realistic animated open-world resident of Hodal, Haryana.
@@ -33,6 +34,9 @@ export class NPCBehavior {
     this.frameCounter = Math.floor(Math.random() * 4);
 
     this.dialogue = config.dialogue || this.getDefaultDialogue();
+    this.social = new NPCSocialProfile(`${this.name}_${config.seed ?? ''}`, this.category, true);
+    this.socialAnimOverride = null;
+    this.socialAnimTimer = 0;
 
     this.mesh = new THREE.Group();
     this.initModel(config);
@@ -91,6 +95,21 @@ export class NPCBehavior {
   setPartner(npc) {
     this.partnerNPC = npc;
     this.state = 'TALKING';
+  }
+
+  interactWithPlayer(action = 'GREET') {
+    if (this.isDead || this.state === 'PANIC' || this.state === 'FLEE_VEHICLE') {
+      return { accepted: false, animState: this.state, response: '...' };
+    }
+    const result = this.social.evaluatePlayerInteraction(action);
+    this.socialAnimOverride = result.animState;
+    this.socialAnimTimer = 3.2;
+    this.dialogue = result.response;
+    return {
+      ...result,
+      relationshipStage: this.social.relationshipStage,
+      personality: this.social.personality
+    };
   }
 
   update(delta, playerPos, activeVehicle, isGunfireNearby, buildingsManager = null, nearbyNPCs = null) {
