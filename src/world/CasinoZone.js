@@ -86,14 +86,12 @@ export class CasinoZone {
     mainShell.receiveShadow = true;
     this.group.add(mainShell);
 
-    // Add building collider (box corners)
-    this.colliders.push({
-      minX: cx - 21.5,
-      maxX: cx + 21.5,
-      minZ: cz - 18.5,
-      maxZ: cz + 18.5,
-      height: 11
-    });
+    // Building colliders split to leave a 7m-wide walkable front entrance (cx - 3.5 .. cx + 3.5)
+    this.colliders.push(
+      { minX: cx - 21.5, maxX: cx - 3.5, minZ: cz - 18.5, maxZ: cz + 18.5, height: 11 },
+      { minX: cx + 3.5,  maxX: cx + 21.5, minZ: cz - 18.5, maxZ: cz + 18.5, height: 11 },
+      { minX: cx - 3.5,  maxX: cx + 3.5,  minZ: cz - 18.5, maxZ: cz + 10.0, height: 11 }
+    );
 
     // Gold Cornice & Crown Parapet along roofline
     const crown = new THREE.Mesh(new THREE.BoxGeometry(43.2, 0.9, 37.2), this.matGold);

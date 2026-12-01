@@ -20,7 +20,15 @@ export class CameraController {
     this.vehicleTarget = null;
     this.vehicleType = 'BIKE'; // 'BIKE' | 'CAR' | 'SUPERCAR' | 'HELI' | 'BUFFALO'
     this.isDriving = false;
-    this.drivingViewMode = 'CHASE'; // 'CHASE' | 'COCKPIT' | 'GUNNER' | 'CLOSE'
+    this.drivingViewMode = 'STANDARD'; // 'CLOSE' | 'STANDARD' | 'FAR' | 'OVERHEAD' | 'CINEMATIC' | 'COCKPIT' | 'GUNNER'
+    this.vehicleViewPresets = [
+      { id: 'CLOSE',     name: 'VIEW 1: CLOSE THIRD-PERSON',  distMult: 0.78, heightAdd: -0.35, sideOffset: 0.0 },
+      { id: 'STANDARD',  name: 'VIEW 2: STANDARD THIRD-PERSON', distMult: 1.0,  heightAdd: 0.0,   sideOffset: 0.0 },
+      { id: 'FAR',       name: 'VIEW 3: FAR THIRD-PERSON',    distMult: 1.45, heightAdd: 0.85,  sideOffset: 0.0 },
+      { id: 'OVERHEAD',  name: 'VIEW 4: HIGH / OVERHEAD',     distMult: 1.25, heightAdd: 4.5,   sideOffset: 0.0 },
+      { id: 'CINEMATIC', name: 'VIEW 5: CINEMATIC SIDE',      distMult: 1.15, heightAdd: 0.6,   sideOffset: 3.2 }
+    ];
+    this.vehicleViewIndex = 1;
     this.cockpitYaw = 0;
     this.cockpitPitch = 0;
 
@@ -127,32 +135,16 @@ export class CameraController {
    */
   cycleViewMode() {
     if (this.isDriving) {
-      if (this.vehicleType === 'CAR' || this.vehicleType === 'SUPERCAR') {
-        this.drivingViewMode = (this.drivingViewMode === 'CHASE') ? 'COCKPIT' : 'CHASE';
-        this.cockpitYaw = 0;
-        this.cockpitPitch = 0;
-        if (this.onModeChangeCallback) {
-          this.onModeChangeCallback(this.drivingViewMode === 'COCKPIT' ? 'COCKPIT INTERIOR' : 'CHASE CAMERA');
-        }
-      } else if (this.vehicleType === 'HELI') {
-        if (this.drivingViewMode === 'COCKPIT') {
-          this.drivingViewMode = 'GUNNER';
-        } else if (this.drivingViewMode === 'GUNNER') {
-          this.drivingViewMode = 'CHASE';
-        } else {
-          this.drivingViewMode = 'COCKPIT';
-        }
-        this.cockpitYaw = 0;
-        this.cockpitPitch = 0;
-        if (this.onModeChangeCallback) {
-          this.onModeChangeCallback(`HELI: ${this.drivingViewMode}`);
-        }
-      } else if (this.vehicleType === 'BIKE') {
-        this.drivingViewMode = (this.drivingViewMode === 'CHASE') ? 'CLOSE' : 'CHASE';
-        if (this.onModeChangeCallback) {
-          this.onModeChangeCallback(this.drivingViewMode === 'CLOSE' ? 'BULLET 350: CLOSE RIDER' : 'BULLET 350: CHASE');
-        }
+      this.vehicleViewIndex = (this.vehicleViewIndex + 1) % this.vehicleViewPresets.length;
+      const preset = this.vehicleViewPresets[this.vehicleViewIndex];
+      this.drivingViewMode = preset.id;
+      this.cockpitYaw = 0;
+      this.cockpitPitch = 0;
+      if (this.onModeChangeCallback) {
+        this.onModeChangeCallback(preset.name);
       }
+      return;
+    }
       return;
     }
 
