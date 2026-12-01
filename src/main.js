@@ -379,6 +379,10 @@ function initGame() {
   });
 
   btnTestAudio?.addEventListener('click', async () => {
+    if (audioTestStatus) {
+      audioTestStatus.textContent = '⏳ Testing audio playback...';
+      audioTestStatus.style.color = '#38bdf8';
+    }
     const res = await audioManager.playTestMusicSample();
     if (audioTestStatus) {
       if (res.ok) {
