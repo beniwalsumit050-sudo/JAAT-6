@@ -91,7 +91,7 @@ function initGame() {
   const garageManager = new GarageManager(propertyManager);
   const lifestyleManager = new LifestyleActivityManager();
   const wildlifeManager = new WildlifeManager(engine.scene);
-  const weatherController = new WeatherController();
+  const weatherController = new WeatherController(engine.scene, world.skyAndLighting);
   const policeManager = new PoliceManager(engine.scene);
   const takeoverManager = new VehicleInteractionManager(engine.scene, {
     world,
