@@ -447,23 +447,31 @@ export function buildArticulatedCharacterRig(profile, options = {}) {
     head.add(ear);
   });
 
-  // Short, Well-Groomed Beard + Mustache + Sideburns
-  const jawBeardGeo = new THREE.CylinderGeometry(0.117, 0.081, 0.088, 14, 1, false, -Math.PI * 0.44, Math.PI * 0.88);
+  // Short, Well-Groomed Beard + Mustache + Lips + Sideburns
+  const jawBeardGeo = new THREE.CylinderGeometry(0.114, 0.079, 0.056, 14, 1, false, -Math.PI * 0.42, Math.PI * 0.84);
   jawBeardGeo.scale(0.93, 1.0, 0.99);
   const jawBeard = new THREE.Mesh(jawBeardGeo, beardMat);
-  jawBeard.position.set(0, 0.134, 0.017);
+  jawBeard.position.set(0, 0.122, 0.017);
   head.add(jawBeard);
 
   // Chin goatee wrap underneath chin
-  const chinBeardGeo = new THREE.SphereGeometry(0.072, 10, 8);
-  chinBeardGeo.scale(0.92, 0.60, 0.95);
+  const chinBeardGeo = new THREE.SphereGeometry(0.068, 10, 8);
+  chinBeardGeo.scale(0.88, 0.50, 0.92);
   const chinBeard = new THREE.Mesh(chinBeardGeo, beardMat);
-  chinBeard.position.set(0, 0.098, 0.048);
+  chinBeard.position.set(0, 0.098, 0.044);
   head.add(chinBeard);
 
+  // Subtle Natural Lips between mustache & beard
+  const lips = new THREE.Mesh(
+    new THREE.BoxGeometry(0.044, 0.014, 0.018),
+    new THREE.MeshStandardMaterial({ color: profile.lipColor || 0x9b5d47, roughness: 0.5 })
+  );
+  lips.position.set(0, 0.144, 0.116);
+  head.add(lips);
+
   // Trimmed Mustache
-  const mustache = new THREE.Mesh(new THREE.BoxGeometry(0.074, 0.016, 0.022), beardMat);
-  mustache.position.set(0, 0.158, 0.120);
+  const mustache = new THREE.Mesh(new THREE.BoxGeometry(0.068, 0.013, 0.020), beardMat);
+  mustache.position.set(0, 0.160, 0.120);
   head.add(mustache);
 
   // Sideburns connecting hair to jawline beard
