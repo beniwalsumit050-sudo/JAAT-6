@@ -70,9 +70,11 @@ export class MissionManager {
       const saved = localStorage.getItem('jaat6_game_save');
       if (saved) {
         const data = JSON.parse(saved);
-        this.cash = Number(data.cash) || 0;
-        this.xp = Number(data.xp) || 0;
-        this.completedMissions = Array.isArray(data.completedMissions) ? data.completedMissions : [];
+        if (data && typeof data === 'object') {
+          this.cash = Number(data.cash) || 0;
+          this.xp = Number(data.xp) || 0;
+          this.completedMissions = Array.isArray(data.completedMissions) ? data.completedMissions : [];
+        }
       }
     } catch (e) {
       console.warn('Could not load JAAT-6 save data:', e);
@@ -81,7 +83,16 @@ export class MissionManager {
 
   saveGame() {
     try {
+      const existingRaw = localStorage.getItem('jaat6_game_save');
+      let existing = {};
+      if (existingRaw) {
+        try {
+          const parsed = JSON.parse(existingRaw);
+          if (parsed && typeof parsed === 'object') existing = parsed;
+        } catch (_) {}
+      }
       const data = {
+        ...existing,
         cash: this.cash,
         xp: this.xp,
         completedMissions: this.completedMissions,

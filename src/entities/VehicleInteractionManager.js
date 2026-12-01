@@ -68,7 +68,7 @@ export class VehicleInteractionManager {
    * Normalizes any JAAT-6 vehicle/mount into a standard interaction descriptor.
    */
   describeVehicle(vehicle) {
-    if (!vehicle || vehicle.isDead || vehicle.damageState === 'DISABLED') return null;
+    if (!vehicle || vehicle.isDead || vehicle.damageState === 'DISABLED' || vehicle.isMissionReserved || vehicle.missionReserved) return null;
 
     // 1. Helicopter (dedicated pilot-seat interaction, never active mid-air)
     if (vehicle === this.world?.getHelicopter()) {
@@ -466,6 +466,8 @@ export class VehicleInteractionManager {
       audioManager?.stopHelicopterEngine?.();
       audioManager?.stopHelicopterMusic?.();
       activeVehicle.exit(player, this.scene);
+      player.resetToStandingPose?.();
+      player.setWeaponsVisible?.(true);
       cameraController?.setDrivingTarget(null);
       hud?.setHelicopterMode?.(false);
       hud?.setInteractionPrompt?.(false);
