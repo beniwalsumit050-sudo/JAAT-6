@@ -13,7 +13,7 @@ import { TrafficManager } from './entities/TrafficManager.js';
 import { NPCManager } from './entities/NPCManager.js';
 import { ActivityManager } from './world/ActivityManager.js';
 import { PoliceManager } from './entities/PoliceManager.js';
-import { VehicleTakeoverManager } from './entities/VehicleTakeoverManager.js';
+import { VehicleInteractionManager } from './entities/VehicleInteractionManager.js';
 import { CasinoGameEngine } from './core/CasinoGameEngine.js';
 import { CasinoUI } from './ui/CasinoUI.js';
 import { MissionSelectUI } from './ui/MissionSelectUI.js';
@@ -43,12 +43,14 @@ function initGame() {
   // 4. Procedural Open World (Hodal, Haryana)
   const world = new World(engine.scene);
 
-  // 5. Playable Vehicles (Starter Motorcycle, BMW Sports Sedan, Military Helicopter & Rescued Murrah Buffalo)
+  // 5. Playable Vehicles (Starter Motorcycle, BMW, Lamborghini, Moonlander, Military Helicopter & Rescued Murrah Buffalo)
   const motorcycle = world.getMotorcycle();
   const bmw = world.getBMW();
+  const lamborghini = world.getLamborghini();
+  const moonlander = world.getMoonlander();
   const helicopter = world.getHelicopter();
   const buffalo = world.getBuffalo();
-  let activeVehicle = null; // null | motorcycle | bmw | helicopter | buffalo
+  let activeVehicle = null;
   let heliLogTimer = 0;
   let lastHeliState = '';
   let oceanWarnTimer = 0;
@@ -74,10 +76,14 @@ function initGame() {
   const trafficManager = new TrafficManager(engine.scene);
   const npcManager = new NPCManager(engine.scene);
 
-  // Recreational Sports, Law Enforcement & Vehicle Takeover
+  // Recreational Sports, Law Enforcement & Universal Vehicle Interaction/Takeover
   const activityManager = new ActivityManager(world.getSportsComplex());
   const policeManager = new PoliceManager(engine.scene);
-  const takeoverManager = new VehicleTakeoverManager(engine.scene, trafficManager, policeManager);
+  const takeoverManager = new VehicleInteractionManager(engine.scene, {
+    world,
+    trafficManager,
+    policeManager
+  });
 
   // 8. HUD & Minimap Radar
   const hud = new HUD();
@@ -107,6 +113,7 @@ function initGame() {
 
   // 9. Open-World Mission System (Milestone 4, 4.3 Boss Battle & Milestone 5 Racing Championship)
   const missionManager = new MissionManager(engine.scene, world);
+  takeoverManager.setDependencies({ missionManager });
   hud.updateWallet(missionManager.cash);
 
   // 9B. CASA TOPKA Casino Engine & Free Mission Selection UI
@@ -152,6 +159,8 @@ function initGame() {
     missionSelectUI,
     helicopter,
     bmw,
+    lamborghini,
+    moonlander,
     motorcycle,
     buffalo,
     trafficManager,
@@ -159,6 +168,7 @@ function initGame() {
     activityManager,
     policeManager,
     takeoverManager,
+    vehicleInteractionManager: takeoverManager,
     audioManager,
     inputManager,
     hud,
