@@ -584,14 +584,22 @@ export function buildArticulatedCharacterRig(profile, options = {}) {
     upperMesh.castShadow = true;
     upperGroup.add(upperMesh);
 
-    // Twin White Stripes along outer Upper Sleeve
+    // Twin White Stripes along outer Upper Sleeve & Shoulder Cap
     [-0.017, 0.017].forEach((zOff) => {
       const sStripe = registerStreetwear(new THREE.Mesh(
-        new THREE.BoxGeometry(0.014, 0.27, 0.016),
+        new THREE.BoxGeometry(0.014, 0.28, 0.016),
         stripeMat
       ));
       sStripe.position.set(side * 0.064, -0.135, zOff);
       upperGroup.add(sStripe);
+
+      const capStripe = registerStreetwear(new THREE.Mesh(
+        new THREE.BoxGeometry(0.065, 0.022, 0.016),
+        stripeMat
+      ));
+      capStripe.position.set(side * 0.044, 0.056, zOff);
+      capStripe.rotation.z = side * -0.58;
+      upperGroup.add(capStripe);
     });
 
     // Elbow & Forearm
