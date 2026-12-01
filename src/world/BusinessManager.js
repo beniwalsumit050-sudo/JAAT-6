@@ -69,6 +69,30 @@ export class BusinessManager {
         { id: 'vip_chips', name: 'Casino Chips Pack', price: 500, healAmount: 0 }
       ]
     });
+
+    this.registerBusiness({
+      id: 'hodal_clothing',
+      name: 'Hodal Fashion & Kurtas',
+      category: 'CLOTHING',
+      position: new THREE.Vector3(36, 0.12, -38),
+      isOpen: true,
+      items: [
+        { id: 'outfit_kurta', name: 'Desi Kurta-Pajama', price: 350, outfitId: 'DESI_KURTA' },
+        { id: 'outfit_casual', name: 'Hodal Street Tee', price: 250, outfitId: 'CASUAL_TEE' }
+      ]
+    });
+
+    this.registerBusiness({
+      id: 'hodal_armory',
+      name: 'Hodal Tactical Armory',
+      category: 'WEAPON_SHOP',
+      position: new THREE.Vector3(-30, 0.12, -30),
+      isOpen: true,
+      items: [
+        { id: 'weapon_pistol', name: '9mm Pistol', price: 600, weaponId: 'pistol', slot: 'secondary' },
+        { id: 'weapon_rifle', name: 'Assault Rifle', price: 1500, weaponId: 'assault_rifle', slot: 'primary' }
+      ]
+    });
   }
 
   registerBusiness(config) {
@@ -111,6 +135,18 @@ export class BusinessManager {
 
     if (item.healAmount > 0 && player && typeof player.health === 'number') {
       player.health = Math.min(player.maxHealth || 100, player.health + item.healAmount);
+    }
+
+    if (item.outfitId && typeof localStorage !== 'undefined') {
+      try {
+        const raw = localStorage.getItem('jaat6_game_save');
+        const data = raw ? JSON.parse(raw) : {};
+        const owned = Array.isArray(data.ownedOutfits) ? data.ownedOutfits : [];
+        if (!owned.includes(item.outfitId)) owned.push(item.outfitId);
+        data.ownedOutfits = owned;
+        data.equippedOutfit = item.outfitId;
+        localStorage.setItem('jaat6_game_save', JSON.stringify(data));
+      } catch (_) {}
     }
 
     return {
