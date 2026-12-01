@@ -417,6 +417,16 @@ export class VehicleInteractionManager {
       vehicle.mount(player);
     }
 
+    // Align rider mesh forward direction with vehicle's actual forward axis
+    if (player?.mesh) {
+      const offset = vehicle.cameraHeadingOffset || 0;
+      if (vehicle.mesh && player.mesh.parent === vehicle.mesh) {
+        player.mesh.rotation.y = offset;
+      } else {
+        player.mesh.rotation.y = (vehicle.heading || 0) + offset;
+      }
+    }
+
     if (meta.kind === 'HELI') {
       audioManager?.startHelicopterEngine?.();
       audioManager?.startHelicopterMusic?.();

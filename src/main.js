@@ -1112,7 +1112,9 @@ function initGame() {
 
     // Active tracking coordinate (BMW or motorcycle or helicopter when driving/flying, player when on foot)
     const activePosition = activeVehicle ? activeVehicle.position : player.position;
-    const activeHeading = activeVehicle ? activeVehicle.heading : player.mesh.rotation.y;
+    const activeHeading = activeVehicle
+      ? ((activeVehicle.heading || 0) + (activeVehicle.cameraHeadingOffset || 0))
+      : player.mesh.rotation.y;
 
     // World environmental updates (water ripples, ocean waves, sunset clouds, dust motes)
     world.update(delta, activePosition, player, audioManager, hud);
