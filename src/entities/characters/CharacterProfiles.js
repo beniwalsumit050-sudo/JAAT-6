@@ -422,11 +422,25 @@ export function buildWorldCharacterProfile(category = 'PEDESTRIAN', seed = 0, ov
       break;
   }
 
+  const faceShapes = ['OVAL', 'SQUARE', 'ROUND', 'ANGULAR'];
+  const bodyBuilds = ['SLIM', 'AVERAGE', 'ATHLETIC', 'STOCKY'];
+  const faceShape = overrides.faceShape ?? faceShapes[h1 % faceShapes.length];
+  const bodyBuild = overrides.bodyBuild ?? bodyBuilds[h2 % bodyBuilds.length];
+  const resolvedAgeGroup = overrides.ageGroup ?? (ageGroup === 'YOUNG' && (h4 % 3 === 0) ? 'MIDDLE_AGED' : ageGroup);
+  const hasWatch = overrides.watch ?? (h3 % 2 === 0);
+  const hasEarrings = overrides.earrings ?? (gender === 'FEMALE' && h4 % 2 === 0);
+  const hasBracelet = overrides.bracelet ?? (h2 % 3 === 0);
+  const hasBag = overrides.bag ?? ((category === 'WORKING_WOMAN' || category === 'SHOPKEEPER') && h1 % 2 === 0);
+
   return {
     id: `${category}_${seed}`,
     category,
     gender,
-    ageGroup,
+    isAdult: true,
+    ageGroup: resolvedAgeGroup,
+    faceShape,
+    bodyBuild,
+    hairDensity: overrides.hairDensity ?? (resolvedAgeGroup === 'ELDER' ? 'THINNING' : 'FULL'),
     skinColor,
     clothingStyle,
     topColor: overrides.topColor ?? topColor,
@@ -447,7 +461,17 @@ export function buildWorldCharacterProfile(category = 'PEDESTRIAN', seed = 0, ov
     badgeType: overrides.badgeType ?? badgeType,
     nameplateText,
     heightScale: overrides.heightScale ?? heightScale,
-    buildScale: overrides.buildScale ?? buildScale
+    buildScale: overrides.buildScale ?? buildScale,
+    accessories: {
+      glasses: overrides.glasses ?? glasses,
+      sunglasses: overrides.sunglasses ?? sunglasses,
+      watch: hasWatch,
+      chain: overrides.goldChain ?? goldChain,
+      earrings: hasEarrings,
+      bracelet: hasBracelet,
+      bag: hasBag,
+      headwear: overrides.headwear ?? headwear
+    }
   };
 }
 

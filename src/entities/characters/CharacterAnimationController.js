@@ -154,6 +154,85 @@ export class CharacterAnimationController {
         rForeX = -0.45;
         headRotY = Math.sin(this.time * 2.2) * 0.28;
       }
+    } else if (state === 'WAVING' || state === 'GREETING') {
+      pelvisY = this.basePelvisY + Math.sin(this.time * 2.2) * 0.012;
+      headRotY = Math.sin(this.time * 2.5) * 0.10;
+      headRotX = -0.06;
+      rUpperX = -2.25;
+      rUpperZ = 0.25 + Math.sin(this.time * 8.0) * 0.22;
+      rForeX = -0.35;
+      lUpperX = -0.08;
+    } else if (state === 'HANDSHAKE' || state === 'HIGH_FIVE') {
+      pelvisY = this.basePelvisY;
+      torsoRotX = 0.06;
+      rUpperX = state === 'HIGH_FIVE' ? -2.05 : -1.15;
+      rUpperZ = 0.08;
+      rForeX = state === 'HIGH_FIVE' ? -0.20 : -0.45 + Math.sin(this.time * 6.0) * 0.10;
+      lUpperX = -0.10;
+    } else if (state === 'HUGGING') {
+      pelvisY = this.basePelvisY - 0.02;
+      torsoRotX = 0.12;
+      lUpperX = -1.25;
+      rUpperX = -1.25;
+      lUpperZ = 0.35;
+      rUpperZ = -0.35;
+      lForeX = -0.95;
+      rForeX = -0.95;
+      headRotX = 0.10;
+    } else if (state === 'HOLDING_HANDS') {
+      pelvisY = this.basePelvisY + Math.sin(this.time * 2.0) * 0.01;
+      lUpperX = -0.28;
+      rUpperX = -0.28;
+      lUpperZ = -0.22;
+      rUpperZ = 0.22;
+      lForeX = -0.25;
+      rForeX = -0.25;
+    } else if (state === 'KISSING') {
+      pelvisY = this.basePelvisY - 0.01;
+      torsoRotX = 0.10;
+      headRotX = -0.12;
+      headRotY = 0.08;
+      lUpperX = -0.65;
+      rUpperX = -0.65;
+      lForeX = -0.75;
+      rForeX = -0.75;
+    } else if (state === 'DANCING') {
+      const beat = Math.sin(this.time * 6.5);
+      const bounce = Math.abs(beat) * 0.06;
+      pelvisY = this.basePelvisY - 0.04 + bounce;
+      torsoRotY = beat * 0.18;
+      torsoRotX = 0.06 + Math.cos(this.time * 6.5) * 0.05;
+      headRotY = -beat * 0.12;
+      lThighX = -0.14 + beat * 0.14;
+      rThighX = -0.14 - beat * 0.14;
+      lShinX = 0.22;
+      rShinX = 0.22;
+      lUpperX = -1.15 + beat * 0.35;
+      rUpperX = -1.15 - beat * 0.35;
+      lForeX = -0.85;
+      rForeX = -0.85;
+    } else if (state === 'EATING' || state === 'DRINKING') {
+      pelvisY = this.basePelvisY - 0.02;
+      const sip = Math.sin(this.time * 3.0);
+      rUpperX = -0.85 - Math.max(0, sip) * 0.45;
+      rForeX = -1.05 - Math.max(0, sip) * 0.35;
+      headRotX = 0.08 + Math.max(0, sip) * 0.08;
+      lUpperX = -0.20;
+      lForeX = -0.40;
+    } else if (state === 'PHONE') {
+      pelvisY = this.basePelvisY + Math.sin(this.time * 1.8) * 0.01;
+      headRotX = 0.24;
+      rUpperX = -0.75;
+      rForeX = -1.15;
+      lUpperX = -0.12;
+    } else if (state === 'RELAXING') {
+      pelvisY = this.basePelvisY - 0.02 + Math.sin(this.time * 1.5) * 0.01;
+      torsoRotX = -0.04;
+      headRotY = Math.sin(this.time * 0.5) * 0.18;
+      lUpperX = 0.10;
+      rUpperX = 0.10;
+      lUpperZ = -0.18;
+      rUpperZ = 0.18;
     } else {
       // Natural breathing IDLE with subtle glance and relaxed stance
       const breathe = Math.sin(this.time * 2.1) * 0.012;
