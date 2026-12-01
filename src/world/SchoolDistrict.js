@@ -1,4 +1,6 @@
 import * as THREE from 'three';
+import { buildWorldCharacterProfile } from '../entities/characters/CharacterProfiles.js';
+import { buildWorldCharacterRig } from '../entities/characters/WorldCharacterBuilder.js';
 
 /**
  * Procedural texture helpers for Indian School signboards,

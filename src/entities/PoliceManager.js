@@ -1,18 +1,19 @@
 import * as THREE from 'three';
+import { PoliceOfficer } from './PoliceOfficer.js';
 
 /**
- * PoliceManager coordinates the dynamic Law Enforcement & Wanted Level system in JAAT-6:
+ * PoliceManager coordinates Law Enforcement & Wanted Level system in JAAT-6:
  * - 0 to 5 Wanted Stars with dynamic HUD indicator.
- * - Haryana Police PCR Patrol Vehicles with authentic blue/red livery and flashing lightbar.
- * - Pursuit AI: intercepting, chasing, and cornering the player.
- * - Arrest & Busted mechanic: Fines player and respawns them at Hodal Police Station (X: -45, Z: -35).
- * - Evasion cooldown: Stars flash and decay when player breaks line of sight and escapes search radius.
- * - Strict entity pool limit (max 2 active PCR vehicles) for silky 60 FPS performance.
+ * - Realistic Haryana Police Officers (Constable, Senior Inspector, Traffic Police, Patrol Officer)
+ *   stationed across Thana Hodal, Hodal Chowk, NH-19, and patrolling beats.
+ * - Haryana Police PCR Patrol Vehicles (including a stationed PCR SUV outside Thana Hodal)
+ *   compatible with the universal vehicle takeover system.
+ * - Pursuit AI, Arrest / Busted mechanic, and Evasion cooldown.
  */
 export class PoliceManager {
   constructor(scene) {
     this.scene = scene;
-    this.wantedLevel = 0; // 0 to 5
+    this.wantedLevel = 0;
     this.evasionTimer = 0;
     this.bustedTimer = 0;
 
@@ -20,45 +21,125 @@ export class PoliceManager {
     this.policeStationPos = new THREE.Vector3(-45, 0.2, -35);
 
     this.patrolCars = [];
-    this.maxPatrolCars = 2; // Performance capped pool
+    this.maxPatrolCars = 3; // 1 stationed outside Thana Hodal + up to 2 pursuit PCR units
+    this.officers = [];
     this.time = 0;
 
     this.initPatrolCars();
+    this.initPoliceOfficers();
   }
 
   initPatrolCars() {
     for (let i = 0; i < this.maxPatrolCars; i++) {
-      const car = this.createHaryanaPoliceCar();
-      car.visible = false;
-      car.isActive = false;
+      const car = this.createHaryanaPoliceCar(i);
+      if (i === 0) {
+        // Parked Haryana Police PCR SUV outside Thana Hodal ready to inspect or commandeer
+        car.isStationParked = true;
+        car.isActive = false;
+        car.mesh.visible = true;
+        car.position.set(-39.5, 0.1, -28.0);
+        car.heading = Math.PI * 0.5;
+        car.mesh.position.copy(car.position);
+        car.mesh.rotation.y = car.heading;
+        car.hasNPCDriver = false;
+      } else {
+        car.isStationParked = false;
+        car.mesh.visible = false;
+        car.isActive = false;
+        car.hasNPCDriver = true;
+      }
       this.patrolCars.push(car);
       this.scene.add(car.mesh);
     }
   }
 
-  createHaryanaPoliceCar() {
+  initPoliceOfficers() {
+    // 1. Senior Inspector & Constable talking outside Thana Hodal
+    const senior = new PoliceOfficer(this.scene, {
+      name: 'Inspector Ranbir Hooda',
+      variant: 'POLICE_SENIOR',
+      position: new THREE.Vector3(-43.0, 0.12, -31.5),
+      heading: Math.PI * 0.4,
+      nameplateText: 'INSP. HOODA'
+    });
+    const constablePartner = new PoliceOfficer(this.scene, {
+      name: 'Constable Virender',
+      variant: 'POLICE_CONSTABLE',
+      position: new THREE.Vector3(-41.5, 0.12, -31.5),
+      heading: -Math.PI * 0.5,
+      nameplateText: 'CONST. VIRENDER'
+    });
+    senior.setPartner(constablePartner);
+    constablePartner.setPartner(senior);
+    this.officers.push(senior, constablePartner);
+
+    // 2. Traffic Police Officer at Hodal Chowk Main Roundabout
+    this.officers.push(new PoliceOfficer(this.scene, {
+      name: 'Traffic ASI Kuldeep',
+      variant: 'POLICE_TRAFFIC',
+      position: new THREE.Vector3(-10.5, 0.12, -10.5),
+      heading: Math.PI * 0.25,
+      nameplateText: 'TRAFFIC ASI'
+    }));
+
+    // 3. Foot Patrol Officer walking Market / Chowk Beat
+    this.officers.push(new PoliceOfficer(this.scene, {
+      name: 'Patrol Officer Satpal',
+      variant: 'POLICE_PATROL',
+      position: new THREE.Vector3(24, 0.12, -20),
+      waypoints: [
+        { x: 24, z: -20 },
+        { x: 24, z: 20 },
+        { x: 38, z: 20 },
+        { x: 38, z: -20 }
+      ],
+      nameplateText: 'PCR SATPAL'
+    }));
+
+    // 4. Highway NH-19 Constable inspecting near School / Mandir Road
+    this.officers.push(new PoliceOfficer(this.scene, {
+      name: 'Constable Rameshwar',
+      variant: 'POLICE_CONSTABLE',
+      position: new THREE.Vector3(16, 0.12, -62),
+      waypoints: [
+        { x: 16, z: -62 },
+        { x: 16, z: -34 },
+        { x: -16, z: -34 },
+        { x: -16, z: -62 }
+      ],
+      nameplateText: 'CONST. RAMESH'
+    }));
+  }
+
+  createHaryanaPoliceCar(index = 0) {
     const group = new THREE.Group();
 
-    // Body materials
     const whitePaint = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.25, metalness: 0.1 });
     const blueStripe = new THREE.MeshStandardMaterial({ color: 0x1d4ed8, roughness: 0.4 });
     const redStripe = new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.4 });
-    const glassMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.1, metalness: 0.9 });
+    const glassMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.1, metalness: 0.85, transparent: true, opacity: 0.65 });
     const wheelMat = new THREE.MeshStandardMaterial({ color: 0x18181b, roughness: 0.8 });
+    const rimMat = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, metalness: 0.85, roughness: 0.2 });
 
-    // 1. Main SUV/Sedan Chassis
     const chassis = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.9, 4.6), whitePaint);
     chassis.position.set(0, 0.65, 0);
     chassis.castShadow = true;
     group.add(chassis);
 
-    // Cabin
     const cabin = new THREE.Mesh(new THREE.BoxGeometry(1.85, 0.75, 2.4), glassMat);
     cabin.position.set(0, 1.45, -0.2);
     cabin.castShadow = true;
     group.add(cabin);
 
-    // 2. Haryana Police Livery: Blue & Red side stripes
+    const roof = new THREE.Mesh(new THREE.BoxGeometry(1.82, 0.08, 2.3), whitePaint);
+    roof.position.set(0, 1.84, -0.2);
+    group.add(roof);
+
+    // Bullbar front push guard
+    const bullbar = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.42, 0.18), new THREE.MeshStandardMaterial({ color: 0x18181b, roughness: 0.5 }));
+    bullbar.position.set(0, 0.58, 2.38);
+    group.add(bullbar);
+
     [-1.06, 1.06].forEach(ox => {
       const blueBar = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.16, 4.4), blueStripe);
       blueBar.position.set(ox, 0.65, 0);
@@ -69,21 +150,18 @@ export class PoliceManager {
       group.add(redBar);
     });
 
-    // 3. Flashing Police Rooftop LED Lightbar
     const barBase = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.08, 0.35), new THREE.MeshStandardMaterial({ color: 0x27272a }));
-    barBase.position.set(0, 1.88, -0.2);
+    barBase.position.set(0, 1.92, -0.2);
     group.add(barBase);
 
-    // Red beacon (Left) & Blue beacon (Right)
-    const redLight = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.14, 0.3), new THREE.MeshBasicMaterial({ color: 0xef4444 }));
-    redLight.position.set(-0.32, 1.96, -0.2);
+    const redLight = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.14, 0.3), new THREE.MeshBasicMaterial({ color: 0x450a0a }));
+    redLight.position.set(-0.32, 2.00, -0.2);
     group.add(redLight);
 
-    const blueLight = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.14, 0.3), new THREE.MeshBasicMaterial({ color: 0x3b82f6 }));
-    blueLight.position.set(0.32, 1.96, -0.2);
+    const blueLight = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.14, 0.3), new THREE.MeshBasicMaterial({ color: 0x172554 }));
+    blueLight.position.set(0.32, 2.00, -0.2);
     group.add(blueLight);
 
-    // 4. Wheels
     const wheels = [];
     const wheelPositions = [
       { x: -1.02, z: 1.45 },
@@ -93,31 +171,150 @@ export class PoliceManager {
     ];
 
     wheelPositions.forEach(wp => {
+      const wGroup = new THREE.Group();
+      wGroup.position.set(wp.x, 0.38, wp.z);
       const w = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.38, 0.28, 16), wheelMat);
       w.rotation.z = Math.PI / 2;
-      w.position.set(wp.x, 0.38, wp.z);
-      group.add(w);
-      wheels.push(w);
+      wGroup.add(w);
+      const rim = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 0.29, 10), rimMat);
+      rim.rotation.z = Math.PI / 2;
+      wGroup.add(rim);
+      group.add(wGroup);
+      wheels.push(wGroup);
     });
 
-    return {
+    const car = {
+      id: `police_pcr_${index}`,
+      name: 'HARYANA POLICE PCR SUV',
+      type: 'POLICE SUV',
+      vehicleCategory: 'CAR',
       mesh: group,
       position: group.position,
       velocity: new THREE.Vector3(),
       heading: 0,
+      cameraHeadingOffset: Math.PI, // Model faces +Z locally
       speed: 0,
-      maxSpeed: 24.0, // ~86 km/h pursuit speed
+      maxSpeed: 28.0,
+      maxForwardSpeed: 38.0,
       wheels,
       redLight,
       blueLight,
-      isActive: false
+      isActive: false,
+      isStationParked: false,
+      isPlayerDriven: false,
+      isMounted: false,
+      mountedPlayer: null,
+      hasNPCDriver: true,
+      health: 100,
+      maxHealth: 100,
+      collisionRadius: 1.8,
+      driverDoorOffset: new THREE.Vector3(-1.75, 0, 0.2),
+
+      getSpeedKmh() {
+        return Math.round(Math.abs(this.speed) * 3.6);
+      },
+      getGear() {
+        if (!this.isPlayerDriven) return 'D';
+        if (this.speed < -0.5) return 'R';
+        if (Math.abs(this.speed) < 0.5) return 'N';
+        const kmh = this.getSpeedKmh();
+        if (kmh < 30) return 'D1';
+        if (kmh < 60) return 'D2';
+        if (kmh < 95) return 'D3';
+        return 'D4';
+      },
+      getDriveStatus() {
+        if (!this.isPlayerDriven) return this.isActive ? 'PATROL' : 'PARKED';
+        if (this.speed > 0.5) return 'DRIVE';
+        if (this.speed < -0.5) return 'REVERSE';
+        return 'IDLE';
+      },
+      enter(player) {
+        this.isPlayerDriven = true;
+        this.isMounted = true;
+        this.hasNPCDriver = false;
+        this.mountedPlayer = player;
+        if (player) {
+          player.isRiding = true;
+          if (player.mesh) player.mesh.visible = false;
+        }
+      },
+      exit(player, scene) {
+        this.isPlayerDriven = false;
+        this.isMounted = false;
+        this.mountedPlayer = null;
+        this.speed = 0;
+        if (player) {
+          player.isRiding = false;
+          if (player.mesh) player.mesh.visible = true;
+          const sideX = -Math.cos(this.heading) * 1.85;
+          const sideZ = Math.sin(this.heading) * 1.85;
+          player.position.set(this.position.x + sideX, 0.15, this.position.z + sideZ);
+          if (player.mesh) {
+            if (scene && player.mesh.parent !== scene) scene.add(player.mesh);
+            player.mesh.position.copy(player.position);
+            player.mesh.rotation.set(0, this.heading, 0);
+          }
+        }
+      },
+      updateDriven(delta, inputManager, buildingsManager = null) {
+        const moveInput = inputManager ? inputManager.getMovement() : { x: 0, y: 0 };
+        const isHandbrake = Boolean(inputManager?.keys?.jump || inputManager?.touchJump);
+        const isAccelerating = moveInput.y > 0.05;
+        const isReversing = moveInput.y < -0.05;
+
+        if (isAccelerating) {
+          this.speed = Math.min(this.maxForwardSpeed, this.speed + 16.0 * delta);
+        } else if (isReversing) {
+          this.speed = Math.max(-9.0, this.speed - 12.0 * delta);
+        } else {
+          this.speed *= Math.max(0, 1 - delta * 1.8);
+          if (Math.abs(this.speed) < 0.1) this.speed = 0;
+        }
+        if (isHandbrake) {
+          this.speed = THREE.MathUtils.lerp(this.speed, 0, delta * 8.0);
+        }
+
+        if (Math.abs(this.speed) > 0.2) {
+          const steerDir = this.speed >= 0 ? 1 : -1;
+          this.heading += -moveInput.x * 2.2 * steerDir * delta;
+          this.mesh.rotation.y = this.heading;
+        }
+
+        const nextX = this.position.x + Math.sin(this.heading) * this.speed * delta;
+        const nextZ = this.position.z + Math.cos(this.heading) * this.speed * delta;
+        if (buildingsManager && buildingsManager.checkCollision(nextX, nextZ, this.collisionRadius)) {
+          this.speed = -this.speed * 0.3;
+        } else {
+          this.position.x = nextX;
+          this.position.z = nextZ;
+        }
+        this.mesh.position.copy(this.position);
+
+        const wRot = (this.speed * delta) / 0.38;
+        this.wheels.forEach(w => { w.rotation.x += wRot; });
+
+        if (this.mountedPlayer) {
+          this.mountedPlayer.position.copy(this.position);
+        }
+      }
     };
+
+    return car;
+  }
+
+  getPoliceCars() {
+    return this.patrolCars;
+  }
+
+  getOfficers() {
+    return this.officers;
   }
 
   addWantedStar(stars = 1, reason = '', hud = null, audioManager = null) {
     const oldLevel = this.wantedLevel;
     this.wantedLevel = Math.min(5, this.wantedLevel + stars);
-    this.evasionTimer = 0; // Reset evasion decay
+    this.evasionTimer = 0;
 
     if (this.wantedLevel > oldLevel) {
       audioManager?.playSiren?.();
@@ -138,68 +335,74 @@ export class PoliceManager {
   }
 
   deployPoliceUnits() {
-    const unitsNeeded = Math.min(this.wantedLevel >= 3 ? 2 : 1, this.maxPatrolCars);
+    let deployed = 0;
+    const needed = this.wantedLevel >= 3 ? 2 : 1;
 
-    for (let i = 0; i < unitsNeeded; i++) {
-      const car = this.patrolCars[i];
+    for (const car of this.patrolCars) {
+      if (car.isStationParked || car.isPlayerDriven) continue;
       if (!car.isActive) {
         car.isActive = true;
+        car.hasNPCDriver = true;
         car.mesh.visible = true;
-
-        // Spawn on nearby road corridor 45m behind or ahead of player
         const pPos = window.__JAAT6?.player?.position || new THREE.Vector3();
         const angle = Math.random() * Math.PI * 2;
-        car.position.set(
-          pPos.x + Math.cos(angle) * 45.0,
-          0.1,
-          pPos.z + Math.sin(angle) * 45.0
-        );
+        car.position.set(pPos.x + Math.cos(angle) * 45.0, 0.1, pPos.z + Math.sin(angle) * 45.0);
         car.speed = 10.0;
       }
+      deployed++;
+      if (deployed >= needed) break;
     }
   }
 
   dismissPoliceUnits() {
     this.patrolCars.forEach(car => {
+      if (car.isStationParked || car.isPlayerDriven) return;
       car.isActive = false;
       car.mesh.visible = false;
       car.velocity.set(0, 0, 0);
     });
   }
 
-  update(delta, player, activeVehicle = null, audioManager = null, hud = null) {
+  update(delta, player, activeVehicle = null, audioManager = null, hud = null, isGunfireNearby = false, buildingsManager = null) {
     this.time += delta;
+
+    // Update foot police officers in the open world regardless of wanted level
+    const playerPos = activeVehicle?.position || player?.position || null;
+    for (const officer of this.officers) {
+      officer.update(delta, playerPos, activeVehicle, this.wantedLevel, isGunfireNearby, buildingsManager);
+    }
+
+    // Flashing beacons on active PCRs OR when player drives a hijacked Police SUV
+    const flashTick = Math.floor(this.time * 8.0) % 2;
+    this.patrolCars.forEach(car => {
+      if (car.isActive || car.isPlayerDriven) {
+        car.redLight.material.color.setHex(flashTick === 0 ? 0xef4444 : 0x450a0a);
+        car.blueLight.material.color.setHex(flashTick === 1 ? 0x3b82f6 : 0x172554);
+      } else {
+        car.redLight.material.color.setHex(0x450a0a);
+        car.blueLight.material.color.setHex(0x172554);
+      }
+    });
+
     if (this.wantedLevel <= 0) {
-      if (this.patrolCars.some(c => c.isActive)) this.dismissPoliceUnits();
+      if (this.patrolCars.some(c => c.isActive && !c.isPlayerDriven)) this.dismissPoliceUnits();
       return;
     }
 
     const targetPos = (activeVehicle && activeVehicle.position) ? activeVehicle.position : (player ? player.position : null);
     if (!targetPos) return;
 
-    // 1. Animate Flashing Lightbars on Active Police Cars
-    const flashTick = Math.floor(this.time * 8.0) % 2;
-    this.patrolCars.forEach(car => {
-      if (car.isActive) {
-        car.redLight.material.color.setHex(flashTick === 0 ? 0xef4444 : 0x450a0a);
-        car.blueLight.material.color.setHex(flashTick === 1 ? 0x3b82f6 : 0x172554);
-      }
-    });
-
-    // 2. Pursuit Navigation & Vehicle Steering AI
     let closestDist = 9999;
     this.patrolCars.forEach(car => {
-      if (!car.isActive) return;
+      if (!car.isActive || car.isPlayerDriven || !car.hasNPCDriver) return;
 
       const dist = car.position.distanceTo(targetPos);
       if (dist < closestDist) closestDist = dist;
 
-      // Direction vector towards target
       const dir = new THREE.Vector3().subVectors(targetPos, car.position);
       dir.y = 0;
       const targetAngle = Math.atan2(dir.x, dir.z);
 
-      // Smooth steering rotation towards target
       let angleDiff = targetAngle - car.heading;
       while (angleDiff > Math.PI) angleDiff -= Math.PI * 2;
       while (angleDiff < -Math.PI) angleDiff += Math.PI * 2;
@@ -207,7 +410,6 @@ export class PoliceManager {
       car.heading += angleDiff * Math.min(1.0, delta * 3.5);
       car.mesh.rotation.y = car.heading;
 
-      // Accelerate towards target
       car.speed = Math.min(car.maxSpeed, car.speed + delta * 12.0);
       car.velocity.set(
         Math.sin(car.heading) * car.speed,
@@ -216,13 +418,8 @@ export class PoliceManager {
       );
 
       car.position.addScaledVector(car.velocity, delta);
+      car.wheels.forEach(w => { w.rotation.x += car.speed * delta * 2.5; });
 
-      // Spin wheels
-      car.wheels.forEach(w => {
-        w.rotation.x += car.speed * delta * 2.5;
-      });
-
-      // Ramming impact with player vehicle or player
       if (dist < 3.2) {
         if (activeVehicle && typeof activeVehicle.applyImpactDamage === 'function') {
           activeVehicle.applyImpactDamage(car.speed * 0.8, dir.negate(), 'POLICE RAM');
@@ -233,8 +430,6 @@ export class PoliceManager {
       }
     });
 
-    // 3. Busted / Arrest Check
-    // If player is cornered/stopped near police for > 3.5 seconds
     const playerSpeed = (activeVehicle && activeVehicle.getSpeedKmh)
       ? activeVehicle.getSpeedKmh()
       : (player.velocity ? player.velocity.length() : 0);
@@ -248,8 +443,6 @@ export class PoliceManager {
       this.bustedTimer = Math.max(0, this.bustedTimer - delta * 1.5);
     }
 
-    // 4. Evasion Cooldown
-    // If player stays beyond 85m from all police units for 12 seconds, lose wanted stars!
     if (closestDist > 85.0) {
       this.evasionTimer += delta;
       if (this.evasionTimer > 12.0) {
@@ -271,7 +464,6 @@ export class PoliceManager {
     this.bustedTimer = 0;
     const fineAmount = Math.min(2500, this.wantedLevel * 500);
 
-    // Deduct fine from wallet
     if (window.__JAAT6?.missionManager) {
       window.__JAAT6.missionManager.cash = Math.max(0, window.__JAAT6.missionManager.cash - fineAmount);
       hud?.updateWallet?.(window.__JAAT6.missionManager.cash);
@@ -281,7 +473,6 @@ export class PoliceManager {
     audioManager?.playSiren?.();
     hud?.showDefeatNotification('BUSTED', `ARRESTED BY HARYANA POLICE. ₹${fineAmount} FINE LEVIED.`);
 
-    // Respawn at Hodal Police Station
     setTimeout(() => {
       if (player) {
         player.position.copy(this.policeStationPos);

@@ -1,59 +1,41 @@
 import * as THREE from 'three';
+import { buildWorldCharacterProfile } from './characters/CharacterProfiles.js';
+import { buildWorldCharacterRig } from './characters/WorldCharacterBuilder.js';
+import { CharacterAnimationController } from './characters/CharacterAnimationController.js';
 
 /**
- * Procedural Turban / Safa Canvas Texture
- */
-function createSafaTexture(baseColorHex) {
-  const canvas = document.createElement('canvas');
-  canvas.width = 64;
-  canvas.height = 64;
-  const ctx = canvas.getContext('2d');
-
-  ctx.fillStyle = baseColorHex;
-  ctx.fillRect(0, 0, 64, 64);
-
-  // Woven cloth fold striations
-  ctx.fillStyle = 'rgba(0, 0, 0, 0.12)';
-  for (let y = 0; y < 64; y += 8) {
-    ctx.fillRect(0, y, 64, 3);
-  }
-
-  const texture = new THREE.CanvasTexture(canvas);
-  return texture;
-}
-
-/**
- * NPCBehavior represents an ambient non-playable character in Hodal.
- * Features:
- * - 7 Authentic Indian/Haryanvi character archetypes.
- * - Reactive AI: IDLE, WANDER, LOOK_AT_PLAYER, FLEE_VEHICLE, COMBAT_PANIC.
- * - Procedural skeletal animations (idle sway, walk cycle, panic dash, hands up).
- * - Interactive dialogue and voice lines.
+ * NPCBehavior represents a realistic animated open-world resident of Hodal, Haryana.
+ * Uses the centralized WorldCharacterBuilder & CharacterAnimationController for:
+ *  - Varied male/female rural villagers, elders, farmers, mechanics, shopkeepers, dhaba workers & civilians
+ *  - Reactive AI: IDLE, WANDER, TALKING, SITTING, FLEE_VEHICLE, PANIC
+ *  - Building collision avoidance, NPC separation, smooth turning & terrain height alignment
  */
 export class NPCBehavior {
   constructor(scene, config) {
     this.scene = scene;
     this.name = config.name || 'Villager';
-    this.category = config.category || 'VILLAGER'; // 'PEDESTRIAN' | 'VILLAGER' | 'SHOPKEEPER' | 'DHABA_CUSTOMER' | 'FARMER' | 'ROADSIDE_WORKER' | 'SECURITY_GUARD'
+    this.category = config.category || 'VILLAGER';
     this.position = config.position ? config.position.clone() : new THREE.Vector3();
     this.homePosition = this.position.clone();
-    this.heading = config.heading || (Math.random() * Math.PI * 2);
+    this.heading = config.heading ?? (Math.random() * Math.PI * 2);
 
-    // AI States: 'IDLE' | 'WANDER' | 'TALKING' | 'FLEE_VEHICLE' | 'PANIC'
-    this.state = config.initialState || 'IDLE';
-    this.stateTimer = 0;
-    this.wanderRadius = config.wanderRadius || 12.0;
+    // AI States: 'IDLE' | 'WANDER' | 'TALKING' | 'SITTING' | 'FLEE_VEHICLE' | 'PANIC'
+    this.isSeated = Boolean(config.isSeated || config.initialState === 'SITTING');
+    this.state = config.initialState || (this.isSeated ? 'SITTING' : 'IDLE');
+    this.stateTimer = Math.random() * 3.0;
+    this.wanderRadius = config.wanderRadius ?? 10.0;
     this.targetPos = this.position.clone();
+    this.partnerNPC = null;
 
-    this.walkSpeed = 1.85;
-    this.panicSpeed = 5.2;
+    this.walkSpeed = 1.65 + (Math.random() * 0.35);
+    this.panicSpeed = 5.0;
     this.animTime = Math.random() * 20;
+    this.frameCounter = Math.floor(Math.random() * 4);
 
-    // Dialogue quotes
     this.dialogue = config.dialogue || this.getDefaultDialogue();
 
     this.mesh = new THREE.Group();
-    this.initModel();
+    this.initModel(config);
     this.mesh.position.copy(this.position);
     this.mesh.rotation.y = this.heading;
     this.scene.add(this.mesh);
@@ -64,220 +46,134 @@ export class NPCBehavior {
   getDefaultDialogue() {
     switch (this.category) {
       case 'VILLAGER':
+      case 'VILLAGER_MALE':
+      case 'VILLAGER_ELDER':
         return 'Ram Ram bhai! Hodal me aapka swagat hai!';
+      case 'VILLAGER_FEMALE':
+      case 'WORKING_WOMAN':
+        return 'Namaste bhaiya! Bazaar aur mandir ki taraf sab kushal mangal hai.';
       case 'SHOPKEEPER':
         return 'Aao bhai ji! Hodal Misthan Bhandar ka tazza ghevar chakho!';
       case 'DHABA_CUSTOMER':
+      case 'DHABA_WORKER':
         return 'Bhai Jaat Dhaba ki kadak chai aur tandoori parantha lajawab hai!';
       case 'FARMER':
         return 'Kisan bhai ki jai! Sarson aur gehun ki fasal zabardast hui hai iss baar!';
+      case 'MECHANIC':
       case 'ROADSIDE_WORKER':
         return 'Bhai sambhal ke chala gaadi, NH-19 pe traffic tez chalta hai!';
       case 'SECURITY_GUARD':
         return 'Jai Hind bhai! Yahan sab theek thaak hai, aap aage ja sakte ho.';
       case 'PEDESTRIAN':
+      case 'PEDESTRIAN_FEMALE':
+      case 'CIVILIAN_MALE':
       default:
         return 'Bhai aapki Royal Bullet ki aawaaz poore bazaar me goonjti hai!';
     }
   }
 
-  initModel() {
-    // Shared skin & hair
-    const skinMat = new THREE.MeshStandardMaterial({ color: 0xba7a3c, roughness: 0.65 });
-    const hairMat = new THREE.MeshStandardMaterial({ color: 0x18181b, roughness: 0.85 });
+  initModel(config) {
+    const profile = buildWorldCharacterProfile(this.category, `${this.name}_${config.seed ?? ''}`, config.appearanceOverrides || {});
+    this.rig = buildWorldCharacterRig(profile, { enableShadowBlob: true });
+    this.mesh.add(this.rig.mesh);
 
-    let topMat, bottomMat, accessoryMat;
+    this.pelvis = this.rig.pelvis;
+    this.torso = this.rig.torso;
+    this.head = this.rig.head;
+    this.leftArm = this.rig.leftUpperArm;
+    this.rightArm = this.rig.rightUpperArm;
+    this.leftLeg = this.rig.leftThigh;
+    this.rightLeg = this.rig.rightThigh;
 
-    switch (this.category) {
-      case 'VILLAGER':
-        topMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.8 }); // Crisp white kurta
-        bottomMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.85 }); // Dhoti/pyjama
-        accessoryMat = new THREE.MeshStandardMaterial({ color: 0xf97316, roughness: 0.7 }); // Orange Haryanvi Pagri/Safa
-        break;
-      case 'SHOPKEEPER':
-        topMat = new THREE.MeshStandardMaterial({ color: 0x0284c7, roughness: 0.65 }); // Sky blue shirt
-        bottomMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.75 }); // Dark trousers
-        accessoryMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.8 }); // Yellow merchant gamcha
-        break;
-      case 'DHABA_CUSTOMER':
-        topMat = new THREE.MeshStandardMaterial({ color: 0xb45309, roughness: 0.7 }); // Mustard Kurta
-        bottomMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.8 });
-        accessoryMat = new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.75 }); // Red scarf
-        break;
-      case 'FARMER':
-        topMat = new THREE.MeshStandardMaterial({ color: 0xe5e5e5, roughness: 0.9 }); // Simple white/beige banyan/kurta
-        bottomMat = new THREE.MeshStandardMaterial({ color: 0x78716c, roughness: 0.9 }); // Folded dhoti
-        accessoryMat = new THREE.MeshStandardMaterial({ color: 0x15803d, roughness: 0.75 }); // Green kisan safa
-        break;
-      case 'ROADSIDE_WORKER':
-        topMat = new THREE.MeshStandardMaterial({ color: 0xf97316, roughness: 0.5 }); // High-vis neon orange safety vest
-        bottomMat = new THREE.MeshStandardMaterial({ color: 0x1f2937, roughness: 0.8 }); // Sturdy denim pants
-        accessoryMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.4 }); // Yellow safety hardhat
-        break;
-      case 'SECURITY_GUARD':
-        topMat = new THREE.MeshStandardMaterial({ color: 0x4d5f38, roughness: 0.7 }); // Khaki security uniform
-        bottomMat = new THREE.MeshStandardMaterial({ color: 0x2e3b21, roughness: 0.8 });
-        accessoryMat = new THREE.MeshStandardMaterial({ color: 0x854d0e, roughness: 0.6 }); // Brown beret
-        break;
-      case 'PEDESTRIAN':
-      default:
-        topMat = new THREE.MeshStandardMaterial({ color: 0x9333ea, roughness: 0.6 }); // Casual purple polo/shirt
-        bottomMat = new THREE.MeshStandardMaterial({ color: 0x1e3a8a, roughness: 0.75 }); // Jeans
-        accessoryMat = null;
-        break;
-    }
-
-    // 1. Pelvis / Hip Root
-    this.pelvis = new THREE.Group();
-    this.pelvis.position.set(0, 0.92, 0);
-    this.mesh.add(this.pelvis);
-
-    // 2. Torso
-    this.torso = new THREE.Group();
-    this.torso.position.set(0, 0.05, 0);
-    this.pelvis.add(this.torso);
-
-    const chestMesh = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.62, 0.30), topMat);
-    chestMesh.position.set(0, 0.31, 0);
-    chestMesh.castShadow = true;
-    this.torso.add(chestMesh);
-
-    // 3. Head & Face
-    this.head = new THREE.Group();
-    this.head.position.set(0, 0.64, 0);
-    this.torso.add(this.head);
-
-    const headMesh = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.30, 0.28), skinMat);
-    headMesh.position.set(0, 0.15, 0);
-    headMesh.castShadow = true;
-    this.head.add(headMesh);
-
-    // Hair or Headwear (Safa / Hardhat / Beret / Gamcha)
-    if (this.category === 'VILLAGER' || this.category === 'FARMER') {
-      // Haryanvi Safa / Pagri (Turban)
-      const turban = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.22, 0.18, 14), accessoryMat);
-      turban.position.set(0, 0.32, -0.02);
-      this.head.add(turban);
-    } else if (this.category === 'ROADSIDE_WORKER') {
-      // Safety Hardhat
-      const hardhat = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.26, 0.12, 14), accessoryMat);
-      hardhat.position.set(0, 0.31, 0);
-      this.head.add(hardhat);
-    } else if (this.category === 'SECURITY_GUARD') {
-      // Beret
-      const beret = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.24, 0.08, 12), accessoryMat);
-      beret.position.set(0.04, 0.31, 0);
-      this.head.add(beret);
-    } else {
-      // Short hair
-      const hair = new THREE.Mesh(new THREE.BoxGeometry(0.30, 0.10, 0.30), hairMat);
-      hair.position.set(0, 0.31, 0);
-      this.head.add(hair);
-    }
-
-    // 4. Arms
-    this.leftArm = new THREE.Group();
-    this.leftArm.position.set(-0.32, 0.52, 0);
-    this.torso.add(this.leftArm);
-    const leftArmMesh = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.52, 0.14), topMat);
-    leftArmMesh.position.set(0, -0.24, 0);
-    this.leftArm.add(leftArmMesh);
-
-    this.rightArm = new THREE.Group();
-    this.rightArm.position.set(0.32, 0.52, 0);
-    this.torso.add(this.rightArm);
-    const rightArmMesh = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.52, 0.14), topMat);
-    rightArmMesh.position.set(0, -0.24, 0);
-    this.rightArm.add(rightArmMesh);
-
-    // 5. Legs
-    this.leftLeg = new THREE.Group();
-    this.leftLeg.position.set(-0.16, 0, 0);
-    this.pelvis.add(this.leftLeg);
-    const leftLegMesh = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.88, 0.18), bottomMat);
-    leftLegMesh.position.set(0, -0.44, 0);
-    leftLegMesh.castShadow = true;
-    this.leftLeg.add(leftLegMesh);
-
-    this.rightLeg = new THREE.Group();
-    this.rightLeg.position.set(0.16, 0, 0);
-    this.pelvis.add(this.rightLeg);
-    const rightLegMesh = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.88, 0.18), bottomMat);
-    rightLegMesh.position.set(0, -0.44, 0);
-    rightLegMesh.castShadow = true;
-    this.rightLeg.add(rightLegMesh);
+    this.animController = new CharacterAnimationController(this.rig);
   }
 
-  update(delta, playerPos, activeVehicle, isGunfireNearby) {
+  setPartner(npc) {
+    this.partnerNPC = npc;
+    this.state = 'TALKING';
+  }
+
+  update(delta, playerPos, activeVehicle, isGunfireNearby, buildingsManager = null, nearbyNPCs = null) {
     if (this.isDead) return;
 
     this.animTime += delta;
     this.stateTimer += delta;
+    this.frameCounter++;
 
     const distToPlayer = playerPos ? this.position.distanceTo(playerPos) : 999;
 
-    // =============================================================
-    // 1. REACTIVE STATE MACHINE
-    // =============================================================
-    // Priority A: Gunfire panic
+    // 1. Reactive AI Priorities
     if (isGunfireNearby && distToPlayer < 45.0) {
+      this.isSeated = false;
       this.state = 'PANIC';
       this.stateTimer = 0;
     }
 
-    // Priority B: Rapidly approaching vehicle warning
-    if (activeVehicle && this.state !== 'PANIC') {
+    if (!this.isSeated && activeVehicle && this.state !== 'PANIC') {
       const vDist = this.position.distanceTo(activeVehicle.position);
-      if (vDist < 14.0 && (activeVehicle.speed || 0) > 3.0) {
+      const vSpeed = Math.abs(activeVehicle.speed || 0);
+      if (vDist < 12.5 && vSpeed > 2.5) {
         this.state = 'FLEE_VEHICLE';
         this.stateTimer = 0;
-        // Direction away from vehicle
         const fleeX = this.position.x - activeVehicle.position.x;
         const fleeZ = this.position.z - activeVehicle.position.z;
         this.heading = Math.atan2(fleeX, fleeZ);
       }
     }
 
-    // State Execution
+    let moveSpeed = 0;
+
     switch (this.state) {
       case 'PANIC':
-        this.handlePanic(delta, playerPos);
+        moveSpeed = this.handlePanic(delta, playerPos, buildingsManager);
         break;
       case 'FLEE_VEHICLE':
-        this.handleVehicleFlee(delta);
+        moveSpeed = this.handleVehicleFlee(delta, buildingsManager);
+        break;
+      case 'SITTING':
+        if (this.stateTimer > 12.0 && distToPlayer < 16) {
+          this.heading += Math.sin(this.animTime * 0.4) * delta * 0.05;
+        }
         break;
       case 'TALKING':
         this.handleTalking(delta, playerPos);
         break;
       case 'WANDER':
-        this.handleWander(delta, distToPlayer);
+        moveSpeed = this.handleWander(delta, buildingsManager, nearbyNPCs);
         break;
       case 'IDLE':
       default:
-        this.handleIdle(delta, distToPlayer);
+        this.handleIdle(delta);
         break;
+    }
+
+    // Smooth ground terrain alignment
+    if (buildingsManager && typeof buildingsManager.getGroundHeight === 'function') {
+      const groundH = buildingsManager.getGroundHeight(this.position.x, this.position.y, this.position.z);
+      if (groundH !== null && groundH !== undefined) {
+        this.position.y = groundH;
+      }
     }
 
     this.mesh.position.copy(this.position);
     this.mesh.rotation.y = this.heading;
+
+    const animState = moveSpeed > 0.2
+      ? (this.state === 'PANIC' ? 'PANIC' : (this.state === 'FLEE_VEHICLE' ? 'FLEE_VEHICLE' : 'WALK'))
+      : this.state;
+
+    // Performance LOD: full 60Hz animation near camera, half-rate beyond 55m
+    if (distToPlayer < 55 || (this.frameCounter % 2 === 0)) {
+      this.animController.update(distToPlayer < 55 ? delta : delta * 2, animState, moveSpeed);
+    }
   }
 
-  handleIdle(delta, distToPlayer) {
-    // Gentle breathing and arm sway
-    const breath = Math.sin(this.animTime * 2.5) * 0.04;
-    this.torso.position.y = 0.05 + breath;
-    this.leftArm.rotation.x = Math.sin(this.animTime * 1.5) * 0.08;
-    this.rightArm.rotation.x = -Math.sin(this.animTime * 1.5) * 0.08;
-    this.leftLeg.rotation.x = 0;
-    this.rightLeg.rotation.x = 0;
-
-    // Switch to wander periodically if not a fixed shopkeeper
-    if (this.category !== 'SHOPKEEPER' && this.stateTimer > 6.0 + Math.random() * 4.0) {
+  handleIdle(delta) {
+    if (this.wanderRadius > 0.5 && this.category !== 'SHOPKEEPER' && this.stateTimer > 5.0 + Math.random() * 4.5) {
       this.state = 'WANDER';
       this.stateTimer = 0;
-      // Pick random destination within wander radius of home position
       const angle = Math.random() * Math.PI * 2;
-      const r = Math.random() * this.wanderRadius;
+      const r = 2.0 + Math.random() * this.wanderRadius;
       this.targetPos.set(
         this.homePosition.x + Math.cos(angle) * r,
         this.homePosition.y,
@@ -286,93 +182,114 @@ export class NPCBehavior {
     }
   }
 
-  handleWander(delta, distToPlayer) {
+  stepSafely(delta, speed, buildingsManager, nearbyNPCs = null) {
+    let moveX = Math.sin(this.heading) * speed * delta;
+    let moveZ = Math.cos(this.heading) * speed * delta;
+
+    // Soft separation from nearby NPCs to prevent clumping / overlapping
+    if (nearbyNPCs && nearbyNPCs.length > 0) {
+      for (const other of nearbyNPCs) {
+        if (other === this || other.isDead || !other.mesh.visible) continue;
+        const ox = this.position.x - other.position.x;
+        const oz = this.position.z - other.position.z;
+        const distSq = ox * ox + oz * oz;
+        if (distSq > 0.001 && distSq < 1.35) {
+          const dist = Math.sqrt(distSq);
+          const push = (1.16 - dist) * 1.4 * delta;
+          moveX += (ox / dist) * push;
+          moveZ += (oz / dist) * push;
+        }
+      }
+    }
+
+    const nextX = this.position.x + moveX;
+    const nextZ = this.position.z + moveZ;
+
+    if (buildingsManager && buildingsManager.checkCollision(nextX, nextZ, 0.55)) {
+      // Try sliding along one axis or turning cleanly
+      if (!buildingsManager.checkCollision(nextX, this.position.z, 0.55)) {
+        this.position.x = nextX;
+      } else if (!buildingsManager.checkCollision(this.position.x, nextZ, 0.55)) {
+        this.position.z = nextZ;
+      } else {
+        this.heading += Math.PI * 0.6;
+        this.targetPos.set(
+          this.position.x + Math.sin(this.heading) * 3.0,
+          this.position.y,
+          this.position.z + Math.cos(this.heading) * 3.0
+        );
+        return 0;
+      }
+    } else {
+      this.position.x = nextX;
+      this.position.z = nextZ;
+    }
+
+    return speed;
+  }
+
+  handleWander(delta, buildingsManager, nearbyNPCs) {
     const dx = this.targetPos.x - this.position.x;
     const dz = this.targetPos.z - this.position.z;
     const distToTarget = Math.hypot(dx, dz);
 
-    if (distToTarget < 1.0 || this.stateTimer > 8.0) {
-      this.state = 'IDLE';
+    if (distToTarget < 1.0 || this.stateTimer > 8.5) {
+      if (this.partnerNPC) {
+        this.state = 'TALKING';
+      } else {
+        this.state = 'IDLE';
+      }
       this.stateTimer = 0;
-      return;
+      return 0;
     }
 
-    // Steer towards target
     const targetHeading = Math.atan2(dx, dz);
     let diff = targetHeading - this.heading;
     while (diff < -Math.PI) diff += Math.PI * 2;
     while (diff > Math.PI) diff -= Math.PI * 2;
     this.heading += diff * Math.min(1.0, delta * 3.5);
 
-    // Step forward
-    this.position.x += Math.sin(this.heading) * this.walkSpeed * delta;
-    this.position.z += Math.cos(this.heading) * this.walkSpeed * delta;
-
-    // Walk animation
-    const stride = Math.sin(this.animTime * 6.0);
-    this.leftLeg.rotation.x = stride * 0.45;
-    this.rightLeg.rotation.x = -stride * 0.45;
-    this.leftArm.rotation.x = -stride * 0.35;
-    this.rightArm.rotation.x = stride * 0.35;
+    return this.stepSafely(delta, this.walkSpeed, buildingsManager, nearbyNPCs);
   }
 
-  handleVehicleFlee(delta) {
+  handleVehicleFlee(delta, buildingsManager) {
     if (this.stateTimer > 2.2) {
       this.state = 'IDLE';
       this.stateTimer = 0;
-      return;
+      return 0;
     }
-
-    // Step quickly sideways/backwards
-    this.position.x += Math.sin(this.heading) * this.walkSpeed * 2.2 * delta;
-    this.position.z += Math.cos(this.heading) * this.walkSpeed * 2.2 * delta;
-
-    // Agitated wave animation
-    this.leftArm.rotation.x = -1.2 + Math.sin(this.animTime * 14.0) * 0.4;
-    this.rightArm.rotation.x = -1.2 - Math.sin(this.animTime * 14.0) * 0.4;
+    return this.stepSafely(delta, this.walkSpeed * 2.2, buildingsManager);
   }
 
-  handlePanic(delta, playerPos) {
+  handlePanic(delta, playerPos, buildingsManager) {
     if (this.stateTimer > 7.0) {
       this.state = 'IDLE';
       this.stateTimer = 0;
-      return;
+      return 0;
     }
 
-    // Sprint away from player/gunfire
     if (playerPos) {
       const awayX = this.position.x - playerPos.x;
       const awayZ = this.position.z - playerPos.z;
       this.heading = Math.atan2(awayX, awayZ);
     }
 
-    this.position.x += Math.sin(this.heading) * this.panicSpeed * delta;
-    this.position.z += Math.cos(this.heading) * this.panicSpeed * delta;
-
-    // Panic animation: arms held over head
-    this.leftArm.rotation.x = -2.4 + Math.sin(this.animTime * 16.0) * 0.2;
-    this.rightArm.rotation.x = -2.4 - Math.sin(this.animTime * 16.0) * 0.2;
-
-    const fastStride = Math.sin(this.animTime * 14.0);
-    this.leftLeg.rotation.x = fastStride * 0.75;
-    this.rightLeg.rotation.x = -fastStride * 0.75;
+    return this.stepSafely(delta, this.panicSpeed, buildingsManager);
   }
 
   handleTalking(delta, playerPos) {
-    // Face player
-    if (playerPos) {
-      const dx = playerPos.x - this.position.x;
-      const dz = playerPos.z - this.position.z;
-      this.heading = Math.atan2(dx, dz);
+    const faceTarget = this.partnerNPC ? this.partnerNPC.position : playerPos;
+    if (faceTarget) {
+      const dx = faceTarget.x - this.position.x;
+      const dz = faceTarget.z - this.position.z;
+      const targetHeading = Math.atan2(dx, dz);
+      let diff = targetHeading - this.heading;
+      while (diff < -Math.PI) diff += Math.PI * 2;
+      while (diff > Math.PI) diff -= Math.PI * 2;
+      this.heading += diff * Math.min(1.0, delta * 4.5);
     }
 
-    // Friendly greeting gesture
-    this.rightArm.rotation.x = -1.1 + Math.sin(this.animTime * 3.0) * 0.2;
-    this.leftArm.rotation.x = 0;
-    this.leftLeg.rotation.x = 0;
-    this.rightLeg.rotation.x = 0;
-
-    if (this.stateTimer > 4.5) {
+    if (!this.partnerNPC && this.stateTimer > 4.5) {
       this.state = 'IDLE';
       this.stateTimer = 0;
     }

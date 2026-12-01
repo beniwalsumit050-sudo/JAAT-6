@@ -1,4 +1,7 @@
 import * as THREE from 'three';
+import { buildWorldCharacterProfile } from '../entities/characters/CharacterProfiles.js';
+import { buildWorldCharacterRig } from '../entities/characters/WorldCharacterBuilder.js';
+import { CharacterAnimationController } from '../entities/characters/CharacterAnimationController.js';
 
 /**
  * TempleZone creates the authentic, dedicated Kaali Murti Mandir campus in Hodal, Haryana.

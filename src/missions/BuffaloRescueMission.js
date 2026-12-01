@@ -2,6 +2,8 @@ import * as THREE from 'three';
 import { Mission } from './Mission.js';
 import { Buffalo } from '../entities/Buffalo.js';
 import { Guard } from '../entities/Guard.js';
+import { buildWorldCharacterProfile } from '../entities/characters/CharacterProfiles.js';
+import { buildWorldCharacterRig } from '../entities/characters/WorldCharacterBuilder.js';
 
 /**
  * BuffaloRescueMission: "THE GREAT ESCAPE"

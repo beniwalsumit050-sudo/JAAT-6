@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import { Mission } from './Mission.js';
 import { RickkyBoss } from '../entities/RickkyBoss.js';
+import { buildWorldCharacterProfile } from '../entities/characters/CharacterProfiles.js';
+import { buildWorldCharacterRig } from '../entities/characters/WorldCharacterBuilder.js';
 
 /**
  * RickkyBossMission: "RICKKY – THE WHITE BEAST"
