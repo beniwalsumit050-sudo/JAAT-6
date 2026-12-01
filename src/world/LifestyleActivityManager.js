@@ -44,6 +44,12 @@ export class LifestyleActivityManager {
       return { accepted: false, reason: 'Relationship stage too low for this activity' };
     }
 
+    const willingness = npc.social.weights?.talkWillingness ?? 0.5;
+    if ((npc.social.personality === 'AGGRESSIVE' || willingness < 0.4) && npc.social.relationshipScore < act.minScore + 15) {
+      this.refusalCooldowns.set(npcId, now + 30000);
+      return { accepted: false, reason: `NPC (${npc.social.personality}) declined the invitation` };
+    }
+
     if (act.cost > 0 && this.missionManager && (Number(this.missionManager.cash) || 0) < act.cost) {
       return { accepted: false, reason: 'Insufficient cash for activity' };
     }
