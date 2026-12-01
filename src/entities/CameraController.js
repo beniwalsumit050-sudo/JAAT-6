@@ -145,8 +145,6 @@ export class CameraController {
       }
       return;
     }
-      return;
-    }
 
     // On-foot 8 mode cycle
     this.currentModeIndex = (this.currentModeIndex + 1) % this.cameraModes.length;
