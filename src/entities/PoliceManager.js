@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { PoliceOfficer } from './PoliceOfficer.js';
+import { POLICE_CONFIG } from './PoliceConfig.js';
 
 /**
  * PoliceManager coordinates Law Enforcement & Wanted Level system in JAAT-6:
@@ -16,6 +17,8 @@ export class PoliceManager {
     this.wantedLevel = 0;
     this.evasionTimer = 0;
     this.bustedTimer = 0;
+    this.backupCooldownTimer = 0;
+    this.lastKnownPlayerPos = null;
 
     // Hodal Police Station (Thana) coordinates
     this.policeStationPos = new THREE.Vector3(-45, 0.2, -35);
@@ -313,7 +316,7 @@ export class PoliceManager {
 
   addWantedStar(stars = 1, reason = '', hud = null, audioManager = null) {
     const oldLevel = this.wantedLevel;
-    this.wantedLevel = Math.min(5, this.wantedLevel + stars);
+    this.wantedLevel = Math.min(POLICE_CONFIG.maxWantedStars, this.wantedLevel + stars);
     this.evasionTimer = 0;
 
     if (this.wantedLevel > oldLevel) {
@@ -321,7 +324,10 @@ export class PoliceManager {
       const reasons = reason ? ` (${reason})` : '';
       hud?.showNotification(`⭐ WANTED LEVEL ESCALATED TO ${this.wantedLevel} STARS!${reasons}`, 'warning');
       hud?.updateWantedStars?.(this.wantedLevel);
-      this.deployPoliceUnits();
+      if (this.backupCooldownTimer <= 0) {
+        this.deployPoliceUnits();
+        this.backupCooldownTimer = POLICE_CONFIG.backupCooldown;
+      }
     }
   }
 
@@ -329,6 +335,8 @@ export class PoliceManager {
     this.wantedLevel = 0;
     this.evasionTimer = 0;
     this.bustedTimer = 0;
+    this.backupCooldownTimer = 0;
+    this.lastKnownPlayerPos = null;
     this.dismissPoliceUnits();
     hud?.updateWantedStars?.(0);
     hud?.showNotification('✅ POLICE SEARCH CALLED OFF. WANTED LEVEL CLEARED.', 'info');

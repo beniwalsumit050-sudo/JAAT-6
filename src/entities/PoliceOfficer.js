@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { buildWorldCharacterProfile } from './characters/CharacterProfiles.js';
 import { buildWorldCharacterRig } from './characters/WorldCharacterBuilder.js';
 import { CharacterAnimationController } from './characters/CharacterAnimationController.js';
+import { POLICE_STATES, POLICE_CONFIG } from './PoliceConfig.js';
 
 /**
  * PoliceOfficer represents a Haryana Police officer in Hodal:
@@ -30,10 +31,14 @@ export class PoliceOfficer {
     this.waypoints = (config.waypoints || []).map(w => new THREE.Vector3(w.x, this.position.y, w.z));
     this.currentWp = 0;
 
-    this.state = config.initialState || (this.waypoints.length > 0 ? 'PATROL' : 'IDLE');
+    this.state = config.initialState || (this.waypoints.length > 0 ? POLICE_STATES.PATROL : POLICE_STATES.IDLE);
     this.stateTimer = Math.random() * 4;
     this.patrolSpeed = 1.75;
     this.partnerOfficer = null;
+    this.lastKnownPlayerPos = null;
+    this.detectionTimer = 0;
+    this.searchTimer = 0;
+    this.isDead = false;
 
     this.dialogue = config.dialogue || this.getDefaultDialogue();
 
@@ -77,6 +82,23 @@ export class PoliceOfficer {
 
   setPartner(officer) {
     this.partnerOfficer = officer;
+  }
+
+  /**
+   * Throttled FOV + distance detection check.
+   */
+  canDetectPlayer(playerPos) {
+    if (this.isDead || this.state === POLICE_STATES.DISABLED || !playerPos) return false;
+    const dx = playerPos.x - this.position.x;
+    const dz = playerPos.z - this.position.z;
+    const distSq = dx * dx + dz * dz;
+    if (distSq > POLICE_CONFIG.detectionDistance * POLICE_CONFIG.detectionDistance) return false;
+    const dist = Math.sqrt(distSq);
+    if (dist < 4.0) return true; // Close-range awareness
+    const fwdX = Math.sin(this.heading);
+    const fwdZ = Math.cos(this.heading);
+    const dot = (dx / dist) * fwdX + (dz / dist) * fwdZ;
+    return dot >= POLICE_CONFIG.detectionFovCos;
   }
 
   update(delta, playerPos, activeVehicle = null, wantedLevel = 0, isGunfireNearby = false, buildingsManager = null) {
