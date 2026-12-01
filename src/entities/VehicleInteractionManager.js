@@ -420,9 +420,11 @@ export class VehicleInteractionManager {
     // Align rider mesh forward direction with vehicle's actual forward axis
     if (player?.mesh) {
       const offset = vehicle.cameraHeadingOffset || 0;
-      if (vehicle.mesh && player.mesh.parent === vehicle.mesh) {
+      if (player.mesh.parent && player.mesh.parent !== this.scene) {
+        // Attached to a vehicle or seat/rider anchor: use local offset only
         player.mesh.rotation.y = offset;
       } else {
+        // World-space unparented rider: use vehicle world heading + offset
         player.mesh.rotation.y = (vehicle.heading || 0) + offset;
       }
     }
