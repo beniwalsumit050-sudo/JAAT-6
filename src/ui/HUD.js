@@ -1153,6 +1153,7 @@ export class HUD {
     if (Math.hypot(x - (-28), z - (-35)) < 18) return 'JAAT DHABA (DESI TANDOORI CHAI)';
     if (Math.hypot(x - 28, z - (-35)) < 18) return 'HODAL MISTHAN BHANDAR (SPECIAL GHEVAR)';
     if (Math.hypot(x - 32, z - (-26)) < 18) return 'HODAL NORTH HELIPAD & FLIGHT STATION';
+    if (Math.hypot(x - (-230), z - (-85)) < 44) return 'HODAL ROYAL OASIS LUXURY POOL RESORT';
     if (Math.hypot(x - (-170), z - (-140)) < 30) return 'HODAL BRICK KILN (EENT KA BHATTA)';
 
     // 4. Mission Specific Locations
@@ -1333,12 +1334,20 @@ export class HUD {
     // West & East parallel market streets
     ctx.moveTo(-45 * scale, -160 * scale); ctx.lineTo(-45 * scale, 160 * scale);
     ctx.moveTo(45 * scale, -160 * scale); ctx.lineTo(45 * scale, 160 * scale);
-    // Cross streets
-    ctx.moveTo(-120 * scale, -80 * scale); ctx.lineTo(120 * scale, -80 * scale);
+    // Cross streets (including Royal Oasis Pool Resort Drive to X=-192)
+    ctx.moveTo(-192 * scale, -80 * scale); ctx.lineTo(140 * scale, -80 * scale);
     ctx.moveTo(-120 * scale, 80 * scale); ctx.lineTo(120 * scale, 80 * scale);
     // School approach
     ctx.moveTo(45 * scale, -112 * scale); ctx.lineTo(85 * scale, -112 * scale);
     ctx.stroke();
+    ctx.restore();
+
+    // Relocated Royal Oasis Luxury Pool Resort Footprint (-230, -85)
+    ctx.save();
+    ctx.fillStyle = '#0ea5e9';
+    ctx.fillRect((-236 - 16) * scale, (-91 - 8) * scale, 32 * scale, 16 * scale);
+    ctx.fillStyle = '#22d3ee';
+    ctx.fillRect((-240 - 7) * scale, (-67 - 5.5) * scale, 14 * scale, 11 * scale);
     ctx.restore();
 
     // Central Hodal Chowk Monument
@@ -1357,7 +1366,7 @@ export class HUD {
       { text: 'SPEEDWAY', x: 0, z: -430, col: '#f97316', bg: '#18181b' },
       { text: 'MANDIR', x: 42, z: -65, col: '#fef08a', bg: '#dc2626' },
       { text: 'CLUB', x: 85, z: -120, col: '#f43f5e', bg: '#0f172a' },
-      { text: 'POOL', x: 65, z: 135, col: '#38bdf8', bg: '#0369a1' },
+      { text: 'POOL', x: -230, z: -85, col: '#38bdf8', bg: '#0369a1' },
       { text: 'SPORTS', x: -270, z: 110, col: '#4ade80', bg: '#14532d' },
       { text: 'POLICE', x: -45, z: -35, col: '#93c5fd', bg: '#1e3a8a' },
       { text: 'BOAT DOCK', x: 165, z: 15, col: '#38bdf8', bg: '#0c4a6e' },
@@ -2022,10 +2031,18 @@ export class HUD {
     ctx.beginPath();
     ctx.moveTo(-45, -160); ctx.lineTo(-45, 160);
     ctx.moveTo(45, -160); ctx.lineTo(45, 160);
-    ctx.moveTo(-120, -80); ctx.lineTo(120, -80);
+    ctx.moveTo(-192, -80); ctx.lineTo(140, -80);
     ctx.moveTo(-120, 80); ctx.lineTo(120, 80);
     ctx.moveTo(45, -112); ctx.lineTo(85, -112); // School branch
     ctx.stroke();
+
+    // Royal Oasis Pool Resort footprint on Full World Map (-230, -85)
+    ctx.fillStyle = 'rgba(226, 232, 240, 0.25)';
+    ctx.fillRect(-269, -119, 78, 68);
+    ctx.fillStyle = '#0ea5e9';
+    ctx.fillRect(-252, -99, 32, 16);
+    ctx.fillStyle = '#22d3ee';
+    ctx.fillRect(-247, -72.5, 14, 11);
 
     // Dashed Center Markings on Major State Highways
     ctx.strokeStyle = '#fbbf24';
@@ -2106,7 +2123,7 @@ export class HUD {
       { name: 'HODAL CHOWK', x: 0, z: 0, icon: '🏛️', col: '#facc15', bg: '#0f172a' },
       { name: 'KAALI MURTI MANDIR', x: 42, z: -65, icon: '🛕', col: '#fef08a', bg: '#991b1b' },
       { name: 'CLUB HODAL NIGHTS', x: 85, z: -120, icon: '🎵', col: '#f43f5e', bg: '#0f172a' },
-      { name: 'ROYAL OASIS POOL', x: 65, z: 135, icon: '🏊', col: '#38bdf8', bg: '#0369a1' },
+      { name: 'ROYAL OASIS POOL', x: -230, z: -85, icon: '🏊', col: '#38bdf8', bg: '#0369a1' },
       { name: 'SPORTS COMPLEX', x: -270, z: 110, icon: '⚽', col: '#4ade80', bg: '#14532d' },
       { name: 'HODAL POLICE STATION', x: -45, z: -35, icon: '🚔', col: '#93c5fd', bg: '#1e3a8a' },
       { name: 'OCEAN BOAT RACE', x: 165, z: 15, icon: '🚤', col: '#38bdf8', bg: '#0c4a6e' },
