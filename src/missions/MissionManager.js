@@ -186,12 +186,13 @@ export class MissionManager {
     this.startMission(missionId, audioManager);
   }
 
-  abandonActiveMission() {
+  abandonActiveMission(audioManager = null) {
     if (!this.activeMission) return;
     this.activeMission.reset();
     this.activeMission = null;
     this.lastObjectiveId = null;
     this.gpsManager?.clearDestination();
+    (audioManager || window.__JAAT6?.audioManager)?.clearMissionMusic?.();
   }
 
   /**
@@ -261,6 +262,7 @@ export class MissionManager {
     if (this.activeMission) {
       this.activeMission.reset();
       this.activeMission = null;
+      (audioManager || window.__JAAT6?.audioManager)?.clearMissionMusic?.();
     }
     return this.startMission(id, audioManager);
   }
@@ -339,6 +341,7 @@ export class MissionManager {
         if (this.onMissionCompleted) {
           this.onMissionCompleted(this.activeMission, rewardCash, rewardXp);
         }
+        audioManager?.clearMissionMusic?.();
         this.gpsManager?.clearDestination();
         this.activeMission = null;
       } else if (this.activeMission.status === 'FAILED') {
@@ -346,6 +349,7 @@ export class MissionManager {
         if (this.onMissionFailed) {
           this.onMissionFailed(this.activeMission, reason);
         }
+        audioManager?.clearMissionMusic?.();
         this.gpsManager?.clearDestination();
         // Retain activeMission reference until player restarts or dismisses
       } else {
