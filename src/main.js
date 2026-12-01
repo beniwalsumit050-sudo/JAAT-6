@@ -23,6 +23,8 @@ import { BusinessManager } from './world/BusinessManager.js';
 import { PropertyManager } from './world/PropertyManager.js';
 import { GarageManager } from './world/GarageManager.js';
 import { LifestyleActivityManager } from './world/LifestyleActivityManager.js';
+import { WildlifeManager } from './entities/WildlifeManager.js';
+import { WeatherController } from './world/WeatherController.js';
 
 /**
  * JAAT-6: Hodal Open World (Milestone 4.1: Weapon & Pre-Mission Loadout System)
@@ -88,6 +90,8 @@ function initGame() {
   const propertyManager = new PropertyManager(interiorManager);
   const garageManager = new GarageManager(propertyManager);
   const lifestyleManager = new LifestyleActivityManager();
+  const wildlifeManager = new WildlifeManager(engine.scene);
+  const weatherController = new WeatherController();
   const policeManager = new PoliceManager(engine.scene);
   const takeoverManager = new VehicleInteractionManager(engine.scene, {
     world,
@@ -1176,6 +1180,8 @@ function initGame() {
     if (isGameplay) {
       trafficManager.update(delta, activePosition, activeVehicle);
       npcManager.update(delta, activePosition, activeVehicle, isGunfire, world.getBuildings());
+      wildlifeManager.update(delta, activePosition);
+      weatherController.update(delta);
     }
 
     // HUD, GPS & Minimap update
