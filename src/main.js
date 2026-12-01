@@ -560,15 +560,16 @@ function initGame() {
 
       if (!activeVehicle) {
         // --- ON-FOOT STATE ---
-        // 1. Update character kinematics & building collisions (frozen during modal/map)
-        if (!isModalOpen) {
+        // 1. Update character kinematics & building collisions (frozen during modal/map or animated door entry)
+        const isTakeoverBusy = takeoverManager.isTransitioning();
+        if (!isModalOpen && !isTakeoverBusy) {
           player.update(
             delta,
             inputManager,
             cameraController.getYaw(),
             world.getBuildings()
           );
-        } else {
+        } else if (!isTakeoverBusy) {
           const dummyIdleInput = {
             getMovement: () => ({ x: 0, z: 0 }),
             getSprint: () => false,
@@ -583,9 +584,9 @@ function initGame() {
           );
         }
 
-        // 2. Tactical Combat System update (Aiming, Shooting, Switching, Guard & Boss hit reactions)
+        // 2. Tactical Combat System update
         const combatTargets = missionManager.getAllTargets();
-        combatSystem.update(delta, inputManager, combatTargets, false, isCombatBlocked);
+        combatSystem.update(delta, inputManager, combatTargets, false, isCombatBlocked || isTakeoverBusy);
 
         const wepInfo = combatSystem.getActiveWeaponInfo();
         player.setCombatAim(wepInfo.isAiming, cameraController.pitch, cameraController.getYaw(), wepInfo.id);
@@ -595,16 +596,17 @@ function initGame() {
         hud.updateAmmoHUD(wepInfo);
         mobileControls.setZoomVisible(wepInfo.isAiming && wepInfo.hasScope && !isCombatBlocked);
 
-        // 3. Proximity checks for available vehicles & mission objectives
-        const objectiveInteraction = missionManager.getObjectiveInteraction(player.position);
-        const canEnterHeli = helicopter.canInteract(player.position);
-        const canDriveBMW = bmw.canInteract(player.position);
-        const canRideBike = motorcycle.canInteract(player.position);
-        const canRideBuffalo = buffalo && buffalo.canMount(player.position);
-        const availableMission = missionManager.getAvailableMissionAt(player.position);
-        const nearbyNPC = !activeVehicle ? npcManager.getClosestInteractable(player.position, 3.2) : null;
+        // 3. Universal Vehicle Discovery & Takeover Check
+        takeoverManager.update(delta, player, activeVehicle, hud);
+        const exitKeyTriggered = inputManager.consumeExit() || inputManager.keys.exitVehicle;
+        if (exitKeyTriggered) inputManager.keys.exitVehicle = false;
 
-        // Landmark & Recreational Facility Proximity
+        // 4. World Interaction Priority Stack
+        const objectiveInteraction = missionManager.getObjectiveInteraction(player.position);
+        const availableMission = missionManager.getAvailableMissionAt(player.position);
+        const nearbyNPC = npcManager.getClosestInteractable(player.position, 3.2);
+        const nearbyVehicleCand = takeoverManager.nearbyCandidate;
+
         const casinoTrigger = casinoZone?.getNearbyTrigger(player.position);
         const templeZone = world.getTempleZone?.();
         const isNearMandirBell = templeZone && player.position.distanceTo(templeZone.bellWorldPos) < 3.2;
@@ -614,87 +616,63 @@ function initGame() {
         const sportsComplex = world.getSportsComplex?.();
         const isNearCricket = sportsComplex && player.position.distanceTo(sportsComplex.batsmanSpot) < 3.2;
         const isNearGolf = sportsComplex && player.position.distanceTo(sportsComplex.golfBall.position) < 2.8;
-        const boatMission = missionManager.getMission('boat_race');
-        const playerBoat = boatMission?.getPlayerBoat?.();
-        const canBoardBoat = playerBoat && playerBoat.canInteract(player.position);
 
-        // Vehicle takeover check when on foot (Press F or tap takeover)
-        takeoverManager.update(delta, player, activeVehicle, hud);
-        const takeoverRequested = inputManager.consumeExit() || inputManager.keys.exitVehicle;
-        if (takeoverRequested && takeoverManager.nearbyVehicle) {
-          inputManager.keys.exitVehicle = false;
-          const commandeered = takeoverManager.takeoverNearbyVehicle(player, cameraController, hud, audioManager);
-          if (commandeered) {
-            activeVehicle = commandeered;
-            audioManager.stopBulletMusic();
-            audioManager.stopHelicopterMusic();
-            mobileControls.setDrivingMode(true);
-          }
-        }
-
-        if (objectiveInteraction) {
-          hud.setInteractionPrompt(true, objectiveInteraction.label);
-          mobileControls.setInteractButton(true, 'RELEASE');
-        } else if (casinoTrigger) {
-          if (casinoTrigger.type === 'ELENA') {
-            hud.setInteractionPrompt(true, 'TALK TO ELENA: CASA TOPKA CASINO (E / TAP)');
-            mobileControls.setInteractButton(true, 'ELENA');
-          } else if (casinoTrigger.type === 'VIP_LOUNGE') {
-            hud.setInteractionPrompt(true, 'ENTER VIP LOUNGE / COLLECT REWARDS (E / TAP)');
-            mobileControls.setInteractButton(true, 'VIP');
+        if (!takeoverManager.isTransitioning()) {
+          if (objectiveInteraction) {
+            hud.setInteractionPrompt(true, objectiveInteraction.label);
+            mobileControls.setInteractButton(true, 'RELEASE');
+          } else if (casinoTrigger) {
+            if (casinoTrigger.type === 'ELENA') {
+              hud.setInteractionPrompt(true, 'TALK TO ELENA: CASA TOPKA CASINO (E / TAP)');
+              mobileControls.setInteractButton(true, 'ELENA');
+            } else if (casinoTrigger.type === 'VIP_LOUNGE') {
+              hud.setInteractionPrompt(true, 'ENTER VIP LOUNGE / COLLECT REWARDS (E / TAP)');
+              mobileControls.setInteractButton(true, 'VIP');
+            } else {
+              hud.setInteractionPrompt(true, `PLAY ${casinoTrigger.name.toUpperCase()} (E / TAP)`);
+              mobileControls.setInteractButton(true, 'PLAY');
+            }
+          } else if (isNearMandirBell) {
+            hud.setInteractionPrompt(true, 'RING MANDIR BELL (E / TAP)');
+            mobileControls.setInteractButton(true, 'BELL');
+          } else if (isNearMandirPrayer) {
+            hud.setInteractionPrompt(true, 'OFFER PRAYER & PRASAD (E / TAP)');
+            mobileControls.setInteractButton(true, 'PRAY');
+          } else if (poolTrigger) {
+            hud.setInteractionPrompt(true, poolTrigger.label);
+            mobileControls.setInteractButton(true, poolTrigger.type === 'CABANA' ? 'OUTFIT' : 'POOL');
+          } else if (isNearCricket) {
+            hud.setInteractionPrompt(true, 'BAT CRICKET SHOT (E / TAP / SWING)');
+            mobileControls.setInteractButton(true, 'BAT');
+          } else if (isNearGolf) {
+            hud.setInteractionPrompt(true, 'PUTT GOLF BALL (E / TAP)');
+            mobileControls.setInteractButton(true, 'PUTT');
+          } else if (nearbyVehicleCand) {
+            hud.setInteractionPrompt(true, nearbyVehicleCand.meta.promptText);
+            mobileControls.setInteractButton(true, nearbyVehicleCand.meta.mobileLabel);
+          } else if (availableMission) {
+            const contactName = availableMission.contactName || (availableMission.id === 'rickky_boss'
+              ? 'KRISHN'
+              : (availableMission.id === 'racing_championship'
+                ? 'HIMANSHU'
+                : (availableMission.id === 'school_takeover' ? 'SAGAR' : 'BHUMIK')));
+            hud.setInteractionPrompt(true, `TALK TO ${contactName.toUpperCase()}: ${availableMission.title}`);
+            mobileControls.setInteractButton(true, 'MISSION');
+          } else if (nearbyNPC) {
+            hud.setInteractionPrompt(true, `TALK TO ${nearbyNPC.name.toUpperCase()} [E]`);
+            mobileControls.setInteractButton(true, 'TALK');
           } else {
-            hud.setInteractionPrompt(true, `PLAY ${casinoTrigger.name.toUpperCase()} (E / TAP)`);
-            mobileControls.setInteractButton(true, 'PLAY');
+            hud.setInteractionPrompt(false);
+            mobileControls.setInteractButton(false);
           }
-        } else if (isNearMandirBell) {
-          hud.setInteractionPrompt(true, 'RING MANDIR BELL (E / TAP)');
-          mobileControls.setInteractButton(true, 'BELL');
-        } else if (isNearMandirPrayer) {
-          hud.setInteractionPrompt(true, 'OFFER PRAYER & PRASAD (E / TAP)');
-          mobileControls.setInteractButton(true, 'PRAY');
-        } else if (poolTrigger) {
-          hud.setInteractionPrompt(true, poolTrigger.label);
-          mobileControls.setInteractButton(true, poolTrigger.type === 'CABANA' ? 'OUTFIT' : 'POOL');
-        } else if (isNearCricket) {
-          hud.setInteractionPrompt(true, 'BAT CRICKET SHOT (E / TAP / SWING)');
-          mobileControls.setInteractButton(true, 'BAT');
-        } else if (isNearGolf) {
-          hud.setInteractionPrompt(true, 'PUTT GOLF BALL (E / TAP)');
-          mobileControls.setInteractButton(true, 'PUTT');
-        } else if (canBoardBoat) {
-          hud.setInteractionPrompt(true, 'BOARD RACING SPEEDBOAT (E / TAP)');
-          mobileControls.setInteractButton(true, 'BOARD');
-        } else if (canEnterHeli) {
-          hud.setInteractionPrompt(true, 'ENTER HELICOPTER');
-          mobileControls.setInteractButton(true, 'PILOT');
-        } else if (canDriveBMW) {
-          hud.setInteractionPrompt(true, 'DRIVE BMW M-SPORT');
-          mobileControls.setInteractButton(true, 'DRIVE');
-        } else if (canRideBike) {
-          hud.setInteractionPrompt(true, 'RIDE ROYAL BULLET');
-          mobileControls.setInteractButton(true, 'RIDE');
-        } else if (canRideBuffalo) {
-          hud.setInteractionPrompt(true, 'RIDE MURRAH BUFFALO');
-          mobileControls.setInteractButton(true, 'RIDE');
-        } else if (availableMission) {
-          const contactName = availableMission.contactName || (availableMission.id === 'rickky_boss'
-            ? 'KRISHN'
-            : (availableMission.id === 'racing_championship'
-              ? 'HIMANSHU'
-              : (availableMission.id === 'school_takeover' ? 'SAGAR' : 'BHUMIK')));
-
-          hud.setInteractionPrompt(true, `TALK TO ${contactName.toUpperCase()}: ${availableMission.title}`);
-          mobileControls.setInteractButton(true, 'MISSION');
-        } else if (nearbyNPC) {
-          hud.setInteractionPrompt(true, `TALK TO ${nearbyNPC.name.toUpperCase()} [E]`);
-          mobileControls.setInteractButton(true, 'TALK');
-        } else {
-          hud.setInteractionPrompt(false);
-          mobileControls.setInteractButton(false);
         }
 
-        // 3. Enter/Mount/Interact trigger
-        if (interactTriggered) {
+        // Direct F key always prioritizes vehicle takeover if nearby
+        if (exitKeyTriggered && nearbyVehicleCand && !takeoverManager.isTransitioning()) {
+          takeoverManager.beginTakeover(nearbyVehicleCand, player, cameraController, hud, audioManager, mobileControls, (mountedVeh) => {
+            activeVehicle = mountedVeh;
+          });
+        } else if (interactTriggered && !takeoverManager.isTransitioning()) {
           if (objectiveInteraction) {
             missionManager.interactObjective(objectiveInteraction, audioManager);
           } else if (casinoTrigger) {
@@ -729,65 +707,10 @@ function initGame() {
             sportsComplex.playCricketShot(audioManager, hud);
           } else if (isNearGolf) {
             sportsComplex.puttGolfBall(audioManager, hud);
-          } else if (canBoardBoat) {
-            audioManager.playConfirm();
-            audioManager.startCarEngine();
-            playerBoat.enter(player);
-            cameraController.setDrivingTarget(playerBoat, 'CAR');
-            hud.setDrivingMode(true, 'OFFSHORE SPEEDBOAT', 115);
-            hud.setInteractionPrompt(true, 'EXIT SPEEDBOAT');
-            mobileControls.setDrivingMode(true);
-            mobileControls.setInteractButton(true, 'EXIT');
-            activeVehicle = playerBoat;
-          } else if (canEnterHeli) {
-            audioManager.playConfirm();
-            audioManager.startHelicopterEngine();
-            audioManager.startHelicopterMusic();
-
-            helicopter.enter(player);
-            cameraController.setDrivingTarget(helicopter, 'HELI');
-            hud.setHelicopterMode(true);
-            hud.setInteractionPrompt(false);
-            mobileControls.setHelicopterFlightMode(true);
-            activeVehicle = helicopter;
-            console.log('[JAAT-6 HELI] Boarded helicopter at:', helicopter.position);
-            console.log('[JAAT-6 HELI] Active vehicle set to: HELICOPTER');
-          } else if (canDriveBMW) {
-            audioManager.playConfirm();
-            audioManager.startCarEngine();
-            audioManager.stopBulletMusic();
-            audioManager.stopHelicopterMusic();
-
-            bmw.enter(player);
-            cameraController.setDrivingTarget(bmw, 'CAR');
-            hud.setDrivingMode(true, 'BMW M-SPORT SEDAN', 180);
-            hud.setInteractionPrompt(true, 'EXIT BMW');
-            mobileControls.setDrivingMode(true);
-            mobileControls.setInteractButton(true, 'EXIT');
-            activeVehicle = bmw;
-          } else if (canRideBike) {
-            audioManager.playConfirm();
-            audioManager.startMotorcycleEngine();
-            audioManager.startBulletMusic();
-
-            motorcycle.mount(player);
-            cameraController.setDrivingTarget(motorcycle, 'BIKE');
-            hud.setDrivingMode(true, 'ROYAL BULLET 350', 95);
-            hud.setInteractionPrompt(true, 'DISMOUNT ROYAL BULLET');
-            mobileControls.setDrivingMode(true);
-            mobileControls.setInteractButton(true, 'EXIT');
-            activeVehicle = motorcycle;
-          } else if (canRideBuffalo) {
-            audioManager.playConfirm();
-            audioManager.stopBulletMusic();
-            audioManager.stopHelicopterMusic();
-            buffalo.mount(player);
-            cameraController.setDrivingTarget(buffalo, 'BUFFALO');
-            hud.setDrivingMode(true, 'RESCUED MURRAH BUFFALO', 48);
-            hud.setInteractionPrompt(true, 'DISMOUNT BUFFALO');
-            mobileControls.setDrivingMode(true);
-            mobileControls.setInteractButton(true, 'EXIT');
-            activeVehicle = buffalo;
+          } else if (nearbyVehicleCand) {
+            takeoverManager.beginTakeover(nearbyVehicleCand, player, cameraController, hud, audioManager, mobileControls, (mountedVeh) => {
+              activeVehicle = mountedVeh;
+            });
           } else if (availableMission) {
             audioManager.playConfirm();
             hud.showMissionBriefing(availableMission, () => {
@@ -799,35 +722,31 @@ function initGame() {
             hud.showNPCDialogue(nearbyNPC.name, quote);
           }
         }
-      } else if (activeVehicle === bmw) {
-        // --- DRIVING BMW SPORTS SEDAN STATE ---
-        // 1. Update car physics, 4-wheel rotation, suspension pitch/roll, and building collision
-        bmw.update(delta, inputManager, world.getBuildings(), audioManager);
+      } else if (activeVehicle === bmw || activeVehicle === lamborghini || activeVehicle === moonlander) {
+        // --- DRIVING BMW / LAMBORGHINI / MOONLANDER ---
+        activeVehicle.update(delta, inputManager, world.getBuildings(), audioManager);
 
-        // Vehicle-to-vehicle collision detection with civilian traffic
         if (trafficManager) {
-          const hitCar = trafficManager.checkCollision(bmw.position, bmw.collisionRadius);
+          const hitCar = trafficManager.checkCollision(activeVehicle.position, activeVehicle.collisionRadius);
           if (hitCar) {
-            const relSpeed = Math.abs(bmw.speed - hitCar.speed) + 2.5;
-            const pushVec = new THREE.Vector3().subVectors(hitCar.position, bmw.position).normalize();
-            bmw.applyCollisionImpact(relSpeed, null, audioManager);
+            const relSpeed = Math.abs(activeVehicle.speed - hitCar.speed) + 2.5;
+            const pushVec = new THREE.Vector3().subVectors(hitCar.position, activeVehicle.position).normalize();
+            activeVehicle.applyCollisionImpact(relSpeed, null, audioManager);
             hitCar.applyImpact(relSpeed, pushVec, audioManager);
           }
         }
 
-        // Collision with destructible props
         if (world.getProps) {
           const props = world.getProps().getDestructibleProps();
           for (const prop of props) {
             if (!prop || prop.isDestroyed) continue;
-            if (prop.position.distanceTo(bmw.position) < (bmw.collisionRadius + (prop.radius || 1.2))) {
-              prop.takeDamage(45, bmw.position, audioManager, bmw.damageFX);
-              bmw.applyCollisionImpact(Math.abs(bmw.speed) * 0.45, null, audioManager);
+            if (prop.position.distanceTo(activeVehicle.position) < (activeVehicle.collisionRadius + (prop.radius || 1.2))) {
+              prop.takeDamage(45, activeVehicle.position, audioManager, activeVehicle.damageFX);
+              activeVehicle.applyCollisionImpact(Math.abs(activeVehicle.speed) * 0.45, null, audioManager);
             }
           }
         }
 
-        // Holster weapons & reset aim mode while driving
         combatSystem.update(delta, inputManager, [], true, true);
         cameraController.setAimMode(false, false, false);
         hud.setAimReticleVisible(false);
@@ -835,44 +754,28 @@ function initGame() {
         hud.updateAmmoHUD(null);
         mobileControls.setZoomVisible(false);
 
-        // Sync cockpit mode with player character head visibility
         const isCockpit = cameraController.getDrivingViewMode() === 'COCKPIT';
         player.setCockpitMode(isCockpit);
 
-        // 2. Engine audio with authentic 6-speed gear shifts
         const moveInput = inputManager.getMovement();
         const isThrottling = moveInput.y > 0.05;
-        const currentSpeed = bmw.getSpeedKmh();
-        const currentGear = bmw.getGear();
-        const driveStatus = bmw.getDriveStatus();
-
+        const currentSpeed = activeVehicle.getSpeedKmh();
+        const currentGear = activeVehicle.getGear();
+        const driveStatus = activeVehicle.getDriveStatus();
         audioManager.updateCarEngine(currentSpeed, isThrottling, currentGear);
+        if (moveInput.y < -0.3 && currentSpeed > 35) audioManager.playBrakeSqueal();
 
-        // Optional brake squeal on aggressive stop
-        if (moveInput.y < -0.3 && currentSpeed > 35) {
-          audioManager.playBrakeSqueal();
-        }
-
-        // 3. Update HUD Speedometer, gear readout, transmission mode, camera view & vehicle health
-        hud.updateVehicleHUD(currentSpeed, driveStatus, currentGear, cameraController.getDrivingViewMode(), bmw.health);
-        hud.setInteractionPrompt(true, 'EXIT BMW');
+        const vLabel = activeVehicle === bmw ? 'BMW M-SPORT SEDAN' : (activeVehicle.name || 'VEHICLE');
+        hud.updateVehicleHUD(currentSpeed, driveStatus, currentGear, cameraController.getDrivingViewMode(), activeVehicle.health);
+        hud.setInteractionPrompt(true, `[ E ] EXIT ${vLabel}`);
         mobileControls.setInteractButton(true, 'EXIT');
 
-        // 4. Exit trigger (F key, E interact, or touch exit)
-        const exitBMW = interactTriggered || inputManager.consumeExit() || inputManager.keys.exitVehicle;
-        if (exitBMW) {
+        const exitRequested = interactTriggered || inputManager.consumeExit() || inputManager.keys.exitVehicle;
+        if (exitRequested) {
           inputManager.keys.exitVehicle = false;
-          audioManager.playConfirm();
-          audioManager.stopCarEngine();
-
-          bmw.exit(player, engine.scene);
-          player.setCockpitMode(false);
-          cameraController.setDrivingTarget(null);
-          hud.setDrivingMode(false);
-          hud.setInteractionPrompt(false);
-          mobileControls.setDrivingMode(false);
-          mobileControls.setInteractButton(false);
-          activeVehicle = null;
+          if (takeoverManager.exitVehicle(activeVehicle, player, cameraController, hud, audioManager, mobileControls)) {
+            activeVehicle = null;
+          }
         }
       } else if (activeVehicle === motorcycle) {
         // --- RIDING MOTORCYCLE STATE ---
@@ -1038,7 +941,7 @@ function initGame() {
         if (isFiring) {
           const targetsContext = {
             guards: allTargets,
-            vehicles: [bmw, motorcycle, world.getBuffalo()],
+            vehicles: [bmw, lamborghini, moonlander, motorcycle, world.getBuffalo()],
             traffic: trafficManager ? trafficManager.getVehicles() : [],
             npcs: npcManager ? npcManager.getNPCs() : [],
             props: world.getProps ? world.getProps().getDestructibleProps() : []
