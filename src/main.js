@@ -1114,30 +1114,36 @@ function initGame() {
           }
         }
       } else if (activeVehicle && activeVehicle.isPlayerDriven) {
-        // --- DRIVING COMMANDEERED CIVILIAN TRAFFIC VEHICLE ---
-        activeVehicle.updateDriven(delta, inputManager, audioManager);
+        // --- DRIVING COMMANDEERED CIVILIAN OR POLICE VEHICLE ---
+        if (activeVehicle.type === 'POLICE SUV') {
+          activeVehicle.updateDriven(delta, inputManager, world.getBuildings());
+        } else {
+          activeVehicle.updateDriven(delta, inputManager, audioManager, world.getBuildings());
+        }
+        combatSystem.update(delta, inputManager, [], true, true);
+        cameraController.setAimMode(false, false, false);
+        hud.setAimReticleVisible(false);
+        hud.setSniperScopeVisible(false);
+        hud.updateAmmoHUD(null);
+        mobileControls.setZoomVisible(false);
+
         const currentSpeed = activeVehicle.getSpeedKmh();
         const currentGear = activeVehicle.getGear();
         const driveStatus = activeVehicle.getDriveStatus();
         audioManager.updateCarEngine(currentSpeed, inputManager.getMovement().y > 0.05, currentGear);
         hud.updateVehicleHUD(currentSpeed, driveStatus, currentGear, cameraController.getDrivingViewMode(), activeVehicle.health);
-        hud.setInteractionPrompt(true, `EXIT ${activeVehicle.type} (ENTER / F)`);
+        const dName = activeVehicle.name || `CIVILIAN ${activeVehicle.type}`;
+        hud.setInteractionPrompt(true, `[ E ] EXIT ${dName}`);
         mobileControls.setInteractButton(true, 'EXIT');
 
         const exitCivilian = interactTriggered || inputManager.consumeExit() || inputManager.keys.exitVehicle;
         if (exitCivilian) {
           inputManager.keys.exitVehicle = false;
-          audioManager.playConfirm();
-          audioManager.stopCarEngine();
-          activeVehicle.exit(player);
-          cameraController.setDrivingTarget(null);
-          hud.setDrivingMode(false);
-          hud.setInteractionPrompt(false);
-          mobileControls.setDrivingMode(false);
-          mobileControls.setInteractButton(false);
-          activeVehicle = null;
+          if (takeoverManager.exitVehicle(activeVehicle, player, cameraController, hud, audioManager, mobileControls)) {
+            activeVehicle = null;
+          }
         }
-      } else if (activeVehicle && activeVehicle.name === 'Speedboat') {
+      } else if (activeVehicle && (activeVehicle.name === 'Speedboat' || activeVehicle.name === 'JAAT-6 Offshore Speedboat')) {
         // --- DRIVING RACING SPEEDBOAT ---
         activeVehicle.update(delta, inputManager, audioManager);
         const currentSpeed = activeVehicle.getSpeedKmh();
@@ -1145,21 +1151,15 @@ function initGame() {
         const driveStatus = activeVehicle.getDriveStatus();
         audioManager.updateCarEngine(currentSpeed, inputManager.getMovement().y > 0.05, currentGear);
         hud.updateVehicleHUD(currentSpeed, driveStatus, currentGear, cameraController.getDrivingViewMode(), activeVehicle.health);
-        hud.setInteractionPrompt(true, 'EXIT SPEEDBOAT (ENTER / F)');
+        hud.setInteractionPrompt(true, '[ E ] EXIT SPEEDBOAT');
         mobileControls.setInteractButton(true, 'EXIT');
 
         const exitBoat = interactTriggered || inputManager.consumeExit() || inputManager.keys.exitVehicle;
         if (exitBoat) {
           inputManager.keys.exitVehicle = false;
-          audioManager.playConfirm();
-          audioManager.stopCarEngine();
-          activeVehicle.exit(player);
-          cameraController.setDrivingTarget(null);
-          hud.setDrivingMode(false);
-          hud.setInteractionPrompt(false);
-          mobileControls.setDrivingMode(false);
-          mobileControls.setInteractButton(false);
-          activeVehicle = null;
+          if (takeoverManager.exitVehicle(activeVehicle, player, cameraController, hud, audioManager, mobileControls)) {
+            activeVehicle = null;
+          }
         }
       }
 
@@ -1213,14 +1213,21 @@ function initGame() {
     world.update(delta, activePosition, player, audioManager, hud);
 
     // Recreational Sports & Police System updates
+    const isGunfire = Boolean(combatSystem && combatSystem.isFiring);
     if (isGameplay) {
       activityManager.update(delta, player, audioManager, hud);
-      policeManager.update(delta, player, activeVehicle, audioManager, hud);
+      policeManager.update(delta, player, activeVehicle, audioManager, hud, isGunfire, world.getBuildings());
     }
 
     // Background vehicle damage FX & particle updates when unmounted
     if (activeVehicle !== bmw) {
       bmw.update(delta, null, null, null);
+    }
+    if (activeVehicle !== lamborghini) {
+      lamborghini?.update(delta, null, null, null);
+    }
+    if (activeVehicle !== moonlander) {
+      moonlander?.update(delta, null, null, null);
     }
     if (activeVehicle !== motorcycle) {
       motorcycle.update(delta, null, null, null);
@@ -1267,8 +1274,7 @@ function initGame() {
     // Ambient civilian traffic and NPCs updates (Hodal Living Open World)
     if (isGameplay) {
       trafficManager.update(delta, activePosition, activeVehicle);
-      const isGunfire = Boolean(combatSystem && combatSystem.isFiring);
-      npcManager.update(delta, activePosition, activeVehicle, isGunfire);
+      npcManager.update(delta, activePosition, activeVehicle, isGunfire, world.getBuildings());
     }
 
     // HUD, GPS & Minimap update
