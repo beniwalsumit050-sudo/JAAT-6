@@ -596,7 +596,7 @@ function initGame() {
         const isNearMandirBell = templeZone && player.position.distanceTo(templeZone.bellWorldPos) < 3.2;
         const isNearMandirPrayer = templeZone && player.position.distanceTo(templeZone.prayerSpot) < 3.0;
         const poolZone = world.getSwimmingPoolZone?.();
-        const isNearPoolCabana = poolZone && player.position.distanceTo(poolZone.cabanaPos) < 3.2;
+        const poolTrigger = poolZone?.getNearbyTrigger(player.position);
         const sportsComplex = world.getSportsComplex?.();
         const isNearCricket = sportsComplex && player.position.distanceTo(sportsComplex.batsmanSpot) < 3.2;
         const isNearGolf = sportsComplex && player.position.distanceTo(sportsComplex.golfBall.position) < 2.8;
@@ -638,9 +638,9 @@ function initGame() {
         } else if (isNearMandirPrayer) {
           hud.setInteractionPrompt(true, 'OFFER PRAYER & PRASAD (E / TAP)');
           mobileControls.setInteractButton(true, 'PRAY');
-        } else if (isNearPoolCabana) {
-          hud.setInteractionPrompt(true, 'CHANGE OUTFIT / SWIMWEAR (E / TAP)');
-          mobileControls.setInteractButton(true, 'OUTFIT');
+        } else if (poolTrigger) {
+          hud.setInteractionPrompt(true, poolTrigger.label);
+          mobileControls.setInteractButton(true, poolTrigger.type === 'CABANA' ? 'OUTFIT' : 'POOL');
         } else if (isNearCricket) {
           hud.setInteractionPrompt(true, 'BAT CRICKET SHOT (E / TAP / SWING)');
           mobileControls.setInteractButton(true, 'BAT');
@@ -709,8 +709,8 @@ function initGame() {
             templeZone.ringBell(audioManager, hud);
           } else if (isNearMandirPrayer) {
             templeZone.offerPrayer(player, audioManager, hud);
-          } else if (isNearPoolCabana) {
-            poolZone.changeOutfit(player, audioManager, hud);
+          } else if (poolTrigger) {
+            poolZone.handleInteract(poolTrigger, player, audioManager, hud);
           } else if (isNearCricket) {
             sportsComplex.playCricketShot(audioManager, hud);
           } else if (isNearGolf) {

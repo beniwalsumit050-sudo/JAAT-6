@@ -314,8 +314,8 @@ export class RoadNetwork {
     // East Parallel Residential Street (Govt High School & Misthan Bhandar sector)
     this.createRoadSegment(45, -160, 45, 160, 10, 0.108, false);
 
-    // Cross Link Road North (Z = -80) connecting West and East town sectors
-    this.createRoadSegment(-140, -80, 140, -80, 9.5, 0.108, false);
+    // Cross Link Road North (Z = -80) connecting East town, West town, and Royal Oasis Pool Resort (-192, -80)
+    this.createRoadSegment(-192, -80, 140, -80, 9.5, 0.108, false);
 
     // Cross Link Road South (Z = 80) connecting West and East town sectors
     this.createRoadSegment(-140, 80, 140, 80, 9.5, 0.108, false);

@@ -85,7 +85,7 @@ export class World {
     this.clubZone = new ClubZone(this.scene);
     this.buildings.colliders.push(...this.clubZone.getColliders());
 
-    // 16. Hodal Royal Oasis Resort Swimming Pool (X: 65, Z: 135)
+    // 16. Hodal Royal Oasis Luxury Pool & Resort Complex (Relocated West-Northwest: X: -230, Z: -85, ~346m from Rickky Arena)
     this.swimmingPoolZone = new SwimmingPoolZone(this.scene);
     this.buildings.colliders.push(...this.swimmingPoolZone.getColliders());
 
