@@ -46,6 +46,11 @@ export class TrafficVehicle {
 
     this.position = config.position ? config.position.clone() : new THREE.Vector3();
     this.heading = config.heading || 0;
+    this.cameraHeadingOffset = Math.PI; // Civilian traffic meshes face +Z locally
+    this.hasNPCDriver = true;
+    this.hasBeenCommandeered = false;
+    this.collisionRadius = 1.7;
+    this.driverDoorOffset = new THREE.Vector3(-1.65, 0, 0.1);
     this.speed = (config.initialSpeedKmh || 35) / 3.6; // in m/s
     this.targetSpeed = (config.speedLimit || 50) / 3.6;
     this.maxSpeed = this.targetSpeed;

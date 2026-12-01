@@ -19,6 +19,7 @@ export class Speedboat {
 
     // Kinematics & Hydrodynamics
     this.speed = 0; // m/s
+    this.cameraHeadingOffset = Math.PI; // Model faces +Z locally
     this.maxSpeed = 32.0; // ~115 km/h
     this.maxReverseSpeed = 6.0;
     this.acceleration = 18.0;

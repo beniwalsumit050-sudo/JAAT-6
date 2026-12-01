@@ -109,8 +109,8 @@ export class CameraController {
       }
       this.cockpitYaw = 0;
       this.cockpitPitch = 0;
-      this.yaw = vehicle.heading;
-      this.pitch = type === 'CAR' ? 0.18 : (type === 'HELI' ? 0.14 : (type === 'BUFFALO' ? 0.18 : 0.22));
+      this.yaw = (vehicle.heading || 0) + (vehicle.cameraHeadingOffset || 0);
+      this.pitch = (type === 'CAR' || type === 'SUPERCAR') ? 0.18 : (type === 'HELI' ? 0.14 : (type === 'BUFFALO' ? 0.18 : 0.22));
     } else {
       this.vehicleTarget = null;
       this.isDriving = false;
@@ -726,11 +726,12 @@ export class CameraController {
     this.pitch = Math.max(-0.02, Math.min(0.85, this.pitch));
 
     // Smooth auto-alignment behind vehicle heading
+    const camHeading = (vehicle.heading || 0) + (vehicle.cameraHeadingOffset || 0);
     if (Math.abs(vehicle.speed || 0) > 1.2 && Math.abs(mouseDelta.x) < 0.5) {
-      let diff = vehicle.heading - this.yaw;
+      let diff = camHeading - this.yaw;
       while (diff < -Math.PI) diff += Math.PI * 2;
       while (diff > Math.PI) diff -= Math.PI * 2;
-      this.yaw += diff * Math.min(1.0, delta * (this.vehicleType === 'CAR' ? 3.8 : 3.2));
+      this.yaw += diff * Math.min(1.0, delta * ((this.vehicleType === 'CAR' || this.vehicleType === 'SUPERCAR') ? 3.8 : 3.2));
     }
 
     // Dynamic speed-sensitive FOV expansion

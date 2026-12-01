@@ -11,6 +11,7 @@ import { Motorcycle } from '../entities/Motorcycle.js';
 import { BMW } from '../entities/BMW.js';
 import { Helicopter } from '../entities/Helicopter.js';
 import { Buffalo } from '../entities/Buffalo.js';
+import { OpenWorldVehicle } from '../entities/OpenWorldVehicle.js';
 import { RacingDistrict } from './RacingDistrict.js';
 import { SchoolDistrict } from './SchoolDistrict.js';
 import { SportsComplex } from './SportsComplex.js';

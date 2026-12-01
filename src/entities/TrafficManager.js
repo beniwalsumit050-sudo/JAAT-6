@@ -124,10 +124,10 @@ export class TrafficManager {
       v.update(delta, playerPos, playerVehicle, this.vehicles);
 
       // Despawn checks:
-      // A. Reached route end or marked dead
-      // B. Moved too far away from the player (> 240m)
+      // Never despawn while player is driving; keep commandeered cars nearby so re-entry works reliably
       const distToPlayer = v.position.distanceTo(playerPos);
-      if (v.isDead || distToPlayer > 240) {
+      const despawnRadius = v.hasBeenCommandeered ? 450 : 240;
+      if (!v.isPlayerDriven && (v.isDead || distToPlayer > despawnRadius)) {
         v.dispose();
         this.vehicles.splice(i, 1);
       }
