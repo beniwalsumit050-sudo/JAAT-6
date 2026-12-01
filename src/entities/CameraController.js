@@ -691,11 +691,12 @@ export class CameraController {
       this.currentPosition.lerp(desiredPos, damping);
       this.currentLookAt.lerp(desiredLook, damping);
 
+      this.camera.up.set(0, 1, 0);
       this.camera.position.copy(this.currentPosition);
       this.camera.lookAt(this.currentLookAt);
 
       if (vehicle.roll) {
-        this.camera.rotation.z = vehicle.roll * 0.22;
+        this.camera.rotateZ(vehicle.roll * 0.22);
       }
       return;
     }
@@ -788,14 +789,13 @@ export class CameraController {
     this.currentPosition.lerp(desiredPos, damping);
     this.currentLookAt.lerp(desiredLook, damping);
 
+    this.camera.up.set(0, 1, 0);
     this.camera.position.copy(this.currentPosition);
     this.camera.lookAt(this.currentLookAt);
 
-    // Motorcycle banking tilt
+    // Motorcycle banking tilt (local Z roll, never overwrites Euler Z after lookAt)
     if (this.vehicleType === 'BIKE' && vehicle.leanAngle) {
-      this.camera.rotation.z = vehicle.leanAngle * 0.18;
-    } else {
-      this.camera.rotation.z = 0;
+      this.camera.rotateZ(vehicle.leanAngle * 0.18);
     }
   }
 

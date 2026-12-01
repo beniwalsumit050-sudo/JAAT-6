@@ -2263,7 +2263,7 @@ export class HUD {
 
       // Player Arrow translated and rotated to heading
       ctx.translate(px, pz);
-      ctx.rotate(-prot);
+      ctx.rotate(prot);
 
       ctx.fillStyle = '#fbbf24';
       ctx.strokeStyle = '#000000';
