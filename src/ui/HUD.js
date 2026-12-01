@@ -1104,7 +1104,11 @@ export class HUD {
     }
 
     // 3. Render Minimap
-    this.drawMinimap(activePosition, activeRotation, bikePos, isBikeMounted, bmwPos, isBmwMounted, missionMarkers, heliPos, isHeliMounted);
+    this._minimapTimer = (this._minimapTimer || 0) + delta;
+    if (this._minimapTimer >= 0.05) {
+      this._minimapTimer = 0;
+      this.drawMinimap(activePosition, activeRotation, bikePos, isBikeMounted, bmwPos, isBmwMounted, missionMarkers, heliPos, isHeliMounted);
+    }
 
     // 4. Save state & Render Fullscreen World Map if open
     this.lastPlayerPos = activePosition;

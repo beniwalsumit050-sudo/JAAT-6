@@ -111,9 +111,9 @@ export class CameraController {
       this.vehicleType = type;
       this.isDriving = true;
       if (type === 'HELI') {
-        this.drivingViewMode = 'COCKPIT';
+        this.drivingViewMode = this.vehicleViewPresets[this.vehicleViewIndex].id;
       } else {
-        this.drivingViewMode = 'CHASE';
+        this.drivingViewMode = this.vehicleViewPresets[this.vehicleViewIndex].id;
       }
       this.cockpitYaw = 0;
       this.cockpitPitch = 0;
