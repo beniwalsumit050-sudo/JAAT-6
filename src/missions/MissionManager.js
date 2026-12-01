@@ -108,6 +108,21 @@ export class MissionManager {
     return this.missions.get(id);
   }
 
+  /**
+   * Grants cash/XP for optional side activities with duplicate-reward protection.
+   */
+  grantSideActivityReward(activityId, rewardCash = 0, rewardXp = 0, oncePerSession = false) {
+    if (!activityId) return false;
+    if (!this._rewardedActivities) this._rewardedActivities = new Set();
+    if (oncePerSession && this._rewardedActivities.has(activityId)) return false;
+
+    this.cash += Math.max(0, Number(rewardCash) || 0);
+    this.xp += Math.max(0, Number(rewardXp) || 0);
+    if (oncePerSession) this._rewardedActivities.add(activityId);
+    this.saveGame();
+    return true;
+  }
+
   isMissionActive() {
     return this.activeMission !== null && this.activeMission.status === 'ACTIVE';
   }
