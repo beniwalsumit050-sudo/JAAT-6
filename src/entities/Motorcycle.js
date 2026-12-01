@@ -259,6 +259,25 @@ export class Motorcycle {
     lens.position.set(0, 1.0, -0.23);
     this.forkGroup.add(lens);
 
+    // Classic Bullet 350 Twin Rear-View Mirrors & Front Amber Indicators
+    const mirrorMat = new THREE.MeshStandardMaterial({ color: 0x18181b, roughness: 0.4, metalness: 0.6 });
+    const indicatorMat = new THREE.MeshStandardMaterial({ color: 0xf59e0b, emissive: 0xd97706, emissiveIntensity: 0.25, roughness: 0.3 });
+    [-0.32, 0.32].forEach(sideX => {
+      const stalk = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.01, 0.16, 6), mirrorMat);
+      stalk.position.set(sideX, 1.24, -0.05);
+      stalk.rotation.z = sideX > 0 ? -0.35 : 0.35;
+      this.forkGroup.add(stalk);
+
+      const mirrorHead = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 0.02, 12), mirrorMat);
+      mirrorHead.rotation.x = Math.PI / 2;
+      mirrorHead.position.set(sideX * 1.15, 1.31, -0.04);
+      this.forkGroup.add(mirrorHead);
+
+      const ind = new THREE.Mesh(new THREE.SphereGeometry(0.032, 8, 8), indicatorMat);
+      ind.position.set(sideX * 0.55, 0.96, -0.14);
+      this.forkGroup.add(ind);
+    });
+
     // 7. Retractable Kickstand (pivots at x = -0.22, y = 0.3, z = 0.2)
     this.kickstandPivot = new THREE.Group();
     this.kickstandPivot.position.set(-0.2, 0.28, 0.2);
@@ -268,9 +287,10 @@ export class Motorcycle {
     kickstandLeg.position.set(0, -0.18, 0);
     this.kickstandPivot.add(kickstandLeg);
 
-    // 8. Player Rider Mount Anchor
+    // 8. Player Rider Mount Anchor (centered on stepped Bullet 350 seat, facing -Z)
     this.riderAnchor = new THREE.Group();
-    this.riderAnchor.position.set(0, 0.76, 0.22);
+    this.riderAnchor.position.set(0, 0.68, 0.20);
+    this.riderAnchor.rotation.set(0, 0, 0);
     this.bikeBody.add(this.riderAnchor);
   }
 
