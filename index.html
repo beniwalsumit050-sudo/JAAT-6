@@ -361,6 +361,17 @@
       </div>
     </header>
 
+    <!-- Optional Audio Debug Diagnostics Panel (Toggle via F8 or Settings) -->
+    <div id="audio-debug-panel" class="audio-debug-panel audio-debug-hidden">
+      <div class="audio-debug-title">🔊 AUDIO DIAGNOSTICS (F8)</div>
+      <div class="audio-debug-row"><span>Track:</span> <strong id="adbg-track">NONE</strong></div>
+      <div class="audio-debug-row"><span>Source:</span> <strong id="adbg-source">-</strong></div>
+      <div class="audio-debug-row"><span>Status:</span> <strong id="adbg-status">IDLE</strong></div>
+      <div class="audio-debug-row"><span>Volume:</span> <strong id="adbg-vol">70%</strong></div>
+      <div class="audio-debug-row"><span>AudioCtx:</span> <strong id="adbg-ctx">uninitialized</strong></div>
+      <div class="audio-debug-row audio-debug-err" id="adbg-err-row" style="display:none;"><span>Error:</span> <strong id="adbg-err"></strong></div>
+    </div>
+
     <!-- Top Boss Health Bar Overlay -->
     <div id="boss-hud" class="boss-hud boss-hud-hidden">
       <div class="boss-header-row">

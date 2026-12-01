@@ -308,14 +308,89 @@ function initGame() {
   const qualityBtns = document.querySelectorAll('.quality-btn');
 
   // Start continuous background music & ambience on first valid user gesture
-  const startAudioOnFirstInteraction = () => {
+  const ensureAudioUnlocked = () => {
     audioManager.init();
-    audioManager.startMusic();
-    audioManager.startAmbience();
+    audioManager.resume();
+    if (!audioManager.bgmUserTriggered) {
+      audioManager.startMusic();
+      audioManager.startAmbience();
+    } else if (audioManager.pendingBlockedTrackId || audioManager.musicStatus === 'AUTOPLAY_BLOCKED') {
+      audioManager.startMusic();
+    }
   };
-  window.addEventListener('pointerdown', startAudioOnFirstInteraction, { once: true });
-  window.addEventListener('keydown', startAudioOnFirstInteraction, { once: true });
-  window.addEventListener('touchstart', startAudioOnFirstInteraction, { once: true });
+  window.addEventListener('pointerdown', ensureAudioUnlocked);
+  window.addEventListener('keydown', ensureAudioUnlocked);
+  window.addEventListener('touchstart', ensureAudioUnlocked);
+
+  audioManager.onAutoplayBlocked = () => {
+    hud?.showNotification?.('🔇 Browser blocked autoplay audio — click or tap anywhere to start music!', 'warning');
+  };
+
+  // Optional Audio Debug Panel & Settings Audio Test Button
+  const audioDebugPanel = document.getElementById('audio-debug-panel');
+  const btnTestAudio = document.getElementById('btn-test-audio');
+  const btnToggleAudioDebug = document.getElementById('btn-toggle-audio-debug');
+  const audioTestStatus = document.getElementById('audio-test-status');
+  let isAudioDebugOpen = false;
+
+  const updateAudioDebugUI = (state) => {
+    if (!state || !isAudioDebugOpen) return;
+    const tEl = document.getElementById('adbg-track');
+    const sEl = document.getElementById('adbg-source');
+    const stEl = document.getElementById('adbg-status');
+    const vEl = document.getElementById('adbg-vol');
+    const cEl = document.getElementById('adbg-ctx');
+    const eRow = document.getElementById('adbg-err-row');
+    const eEl = document.getElementById('adbg-err');
+
+    if (tEl) tEl.textContent = state.trackName;
+    if (sEl) sEl.textContent = state.source ? decodeURIComponent(state.source.split('/').pop() || state.source) : 'NONE';
+    if (stEl) stEl.textContent = state.status;
+    if (vEl) vEl.textContent = `${state.volumePct}%`;
+    if (cEl) cEl.textContent = state.ctxState;
+    if (eRow && eEl) {
+      if (state.error) {
+        eRow.style.display = 'flex';
+        eEl.textContent = state.error;
+      } else {
+        eRow.style.display = 'none';
+      }
+    }
+  };
+
+  audioManager.onAudioStateChange = updateAudioDebugUI;
+
+  const toggleAudioDebug = () => {
+    isAudioDebugOpen = !isAudioDebugOpen;
+    if (audioDebugPanel) {
+      audioDebugPanel.classList.toggle('audio-debug-hidden', !isAudioDebugOpen);
+    }
+    if (btnToggleAudioDebug) {
+      btnToggleAudioDebug.textContent = isAudioDebugOpen ? '📊 DEBUG: ON' : '📊 DEBUG: OFF';
+    }
+    if (isAudioDebugOpen) {
+      updateAudioDebugUI(audioManager.getAudioDebugState());
+    }
+  };
+
+  btnToggleAudioDebug?.addEventListener('click', toggleAudioDebug);
+  window.addEventListener('keydown', (e) => {
+    if (e.code === 'F8') toggleAudioDebug();
+  });
+
+  btnTestAudio?.addEventListener('click', async () => {
+    const res = await audioManager.playTestMusicSample();
+    if (audioTestStatus) {
+      if (res.ok) {
+        audioTestStatus.textContent = `✅ Playing "${res.state.trackName}" (${res.state.volumePct}%, AudioCtx: ${res.state.ctxState})`;
+        audioTestStatus.style.color = '#4ade80';
+      } else {
+        audioTestStatus.textContent = `⚠️ Audio issue: ${res.error}`;
+        audioTestStatus.style.color = '#f87171';
+      }
+    }
+    updateAudioDebugUI(audioManager.getAudioDebugState());
+  });
 
   // Bind audio hover feedback on all interactive menu items
   const clickableButtons = document.querySelectorAll('.menu-btn:not(.disabled), .quality-btn, .btn-action, .modal-close');
