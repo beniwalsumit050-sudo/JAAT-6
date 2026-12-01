@@ -508,7 +508,13 @@ export class TrafficVehicle {
     }
 
     if (this.isPlayerDriven) {
-      this.updateDriven(delta, window.__JAAT6?.inputManager || null, window.__JAAT6?.audioManager || null);
+      this.updateDriven(delta, window.__JAAT6?.inputManager || null, window.__JAAT6?.audioManager || null, window.__JAAT6?.world?.getBuildings?.() || null);
+      return;
+    }
+
+    // Commandeered & parked by player: stay put instead of resuming NPC traffic driving
+    if (this.hasBeenCommandeered && !this.hasNPCDriver) {
+      this.speed = 0;
       return;
     }
 
@@ -681,33 +687,43 @@ export class TrafficVehicle {
   enter(player) {
     this.isPlayerDriven = true;
     this.isMounted = true;
+    this.hasNPCDriver = false;
+    this.hasBeenCommandeered = true;
     this.mountedPlayer = player;
     this.isStopped = false;
     if (player) {
       player.isRiding = true;
+      player.setWeaponsVisible?.(false);
       if (player.mesh) player.mesh.visible = false;
     }
   }
 
-  exit(player) {
+  exit(player, scene = null) {
     this.isPlayerDriven = false;
     this.isMounted = false;
     this.mountedPlayer = null;
     this.speed = 0;
     if (player) {
       player.isRiding = false;
-      if (player.mesh) player.mesh.visible = true;
-      const sideOffset = new THREE.Vector3(Math.cos(this.heading) * -1.8, 0, Math.sin(this.heading) * 1.8);
+      player.setWeaponsVisible?.(true);
+      if (player.mesh) {
+        if (scene && player.mesh.parent !== scene) scene.add(player.mesh);
+        player.mesh.visible = true;
+      }
+      const sideOffset = new THREE.Vector3(-Math.cos(this.heading) * 1.85, 0, Math.sin(this.heading) * 1.85);
       player.position.copy(this.position).add(sideOffset);
-      if (player.mesh) player.mesh.position.copy(player.position);
+      if (player.mesh) {
+        player.mesh.position.copy(player.position);
+        player.mesh.rotation.set(0, this.heading, 0);
+      }
     }
   }
 
-  updateDriven(delta, inputManager, audioManager = null) {
+  updateDriven(delta, inputManager, audioManager = null, buildingsManager = null) {
     const moveInput = inputManager ? (inputManager.getMovement ? inputManager.getMovement() : inputManager.getMovementInput?.()) : { x: 0, y: 0, sprint: false };
     const isAccelerating = moveInput.y > 0.1;
     const isReversing = moveInput.y < -0.1;
-    const isBraking = moveInput.sprint || false;
+    const isBraking = Boolean(inputManager?.keys?.jump || inputManager?.touchJump || moveInput.sprint);
 
     const maxForward = this.type === 'AUTO' ? 18.0 : 36.0; // 65 km/h for auto, 130 km/h for cars
     const maxReverse = 8.0;
@@ -732,11 +748,19 @@ export class TrafficVehicle {
       this.mesh.rotation.y = this.heading;
     }
 
-    // Forward translation
+    // Forward translation with building collision
     const forwardX = Math.sin(this.heading);
     const forwardZ = Math.cos(this.heading);
-    this.position.x += forwardX * this.speed * delta;
-    this.position.z += forwardZ * this.speed * delta;
+    const nextX = this.position.x + forwardX * this.speed * delta;
+    const nextZ = this.position.z + forwardZ * this.speed * delta;
+
+    if (buildingsManager && buildingsManager.checkCollision(nextX, nextZ, this.collisionRadius)) {
+      this.applyImpact(this.speed, null, audioManager);
+      this.speed = -this.speed * 0.35;
+    } else {
+      this.position.x = nextX;
+      this.position.z = nextZ;
+    }
     this.mesh.position.copy(this.position);
 
     // Rotate wheels

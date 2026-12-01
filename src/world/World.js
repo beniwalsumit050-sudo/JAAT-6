@@ -56,9 +56,24 @@ export class World {
 
     // 9. Playable BMW Sports Sedan parked in the commercial parking bay near Jaat Dhaba
     this.bmw = new BMW(this.scene, new THREE.Vector3(-16, 0.1, 14), 0);
-
-    // Add white painted parking bay lines for the BMW
     this.initParkingStall(-16, 14, 2.6, 5.4);
+
+    // 9b. Lamborghini Aventador SV Supercar parked near Hodal Chowk VIP Plaza
+    this.lamborghini = new OpenWorldVehicle(this.scene, {
+      variant: 'SUPERCAR',
+      name: 'LAMBORGHINI AVENTADOR SV',
+      position: new THREE.Vector3(16, 0.1, 14),
+      heading: 0
+    });
+    this.initParkingStall(16, 14, 2.6, 5.4);
+
+    // 9c. Moonlander 4x4 Overland Truck parked near Jaat Dhaba / Tractor Spares
+    this.moonlander = new OpenWorldVehicle(this.scene, {
+      variant: 'MOONLANDER',
+      name: 'MOONLANDER 4X4 OVERLAND',
+      position: new THREE.Vector3(-32, 0.1, -24),
+      heading: Math.PI * 0.5
+    });
 
     // 10. Playable Military Utility Helicopter on dedicated Helipad near Hodal Chowk (North-East clearing)
     const heliSpawnPos = new THREE.Vector3(32, 0.15, -26);
@@ -231,6 +246,20 @@ export class World {
    */
   getBMW() {
     return this.bmw;
+  }
+
+  /**
+   * Access Lamborghini Aventador SV supercar
+   */
+  getLamborghini() {
+    return this.lamborghini;
+  }
+
+  /**
+   * Access Moonlander 4x4 overland truck
+   */
+  getMoonlander() {
+    return this.moonlander;
   }
 
   /**
