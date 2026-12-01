@@ -51,10 +51,12 @@ export class GarageManager {
 
   isVehicleEligible(vehicle) {
     if (!vehicle || vehicle.isMissionReserved || vehicle.missionReserved) return false;
-    if (vehicle.hasNPCDriver && !vehicle.hasBeenCommandeered) return false;
+    if (vehicle.hasNPCDriver) return false;
+    if (vehicle.hasBeenCommandeered && !vehicle.isPlayerOwned) return false;
+    if (vehicle.isPlayerOwned) return true;
     const kind = vehicle.variant || vehicle.kind || vehicle.type || '';
     if (OWNABLE_VEHICLE_KINDS.includes(kind)) return true;
-    return Boolean(vehicle.isPlayerOwned || vehicle.name === 'BMW M-Sport' || vehicle.name === 'Royal Bullet 350');
+    return Boolean(vehicle.name === 'BMW M-Sport' || vehicle.name === 'Royal Bullet 350');
   }
 
   storeVehicle(garageId, vehicle) {
