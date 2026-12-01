@@ -105,41 +105,17 @@ export class BuffaloRescueMission extends Mission {
    * Procedural model of Bhumik (Village ally contact)
    */
   initContactNPC() {
-    const npcGroup = new THREE.Group();
+    const profile = buildWorldCharacterProfile('VILLAGER_MALE', 'Bhumik', {
+      clothingStyle: 'KURTA_PAJAMA',
+      topColor: 0x0284c7,
+      bottomColor: 0xf8fafc,
+      headwear: 'SAFA_TURBAN',
+      headwearColor: 0xe11d48,
+      facialHair: 'TRIMMED_BEARD'
+    });
+    const rig = buildWorldCharacterRig(profile, { enableShadowBlob: true });
+    const npcGroup = rig.mesh;
     npcGroup.position.set(1.4, 0, 0.8);
-
-    const skinMat = new THREE.MeshStandardMaterial({ color: 0xb97a38, roughness: 0.6 });
-    const kurtaMat = new THREE.MeshStandardMaterial({ color: 0x0284c7, roughness: 0.7 }); // Blue kurta
-    const pajamaMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.8 }); // White pajama
-    const turbanMat = new THREE.MeshStandardMaterial({ color: 0xe11d48, roughness: 0.75 }); // Red pagri
-
-    // Body
-    const body = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.65, 0.3), kurtaMat);
-    body.position.set(0, 0.95, 0);
-    npcGroup.add(body);
-
-    // Head & Turban
-    const head = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.28, 0.26), skinMat);
-    head.position.set(0, 1.45, 0);
-    npcGroup.add(head);
-
-    const turban = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.22, 0.16, 10), turbanMat);
-    turban.position.set(0, 1.62, 0);
-    npcGroup.add(turban);
-
-    // Legs
-    [-0.14, 0.14].forEach((lx) => {
-      const leg = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.65, 0.18), pajamaMat);
-      leg.position.set(lx, 0.32, 0);
-      npcGroup.add(leg);
-    });
-
-    // Arms
-    [-0.32, 0.32].forEach((ax) => {
-      const arm = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.55, 0.12), kurtaMat);
-      arm.position.set(ax, 0.95, 0);
-      npcGroup.add(arm);
-    });
 
     // 3D Name Badge Sprite
     const badgeCanvas = document.createElement('canvas');

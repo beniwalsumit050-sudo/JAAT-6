@@ -79,41 +79,17 @@ export class RickkyBossMission extends Mission {
     this.startMarkerGroup.add(this.crestMesh);
 
     // Contact NPC: Krishn (Village Defender)
-    const npcGroup = new THREE.Group();
+    const krishnProfile = buildWorldCharacterProfile('VILLAGER_MALE', 'Krishn', {
+      clothingStyle: 'SHIRT_PANTS',
+      topColor: 0x854d0e,
+      bottomColor: 0x1e293b,
+      headwear: 'SAFA_TURBAN',
+      headwearColor: 0xea580c,
+      facialHair: 'MUSTACHE',
+      footwear: 'BOOTS'
+    });
+    const npcGroup = buildWorldCharacterRig(krishnProfile, { enableShadowBlob: true }).mesh;
     npcGroup.position.set(1.4, 0, 0.8);
-
-    const skinMat = new THREE.MeshStandardMaterial({ color: 0xba7b3b, roughness: 0.6 });
-    const jacketMat = new THREE.MeshStandardMaterial({ color: 0x854d0e, roughness: 0.7 }); // Khaki/brown jacket
-    const pantsMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.8 }); // Dark cargo trousers
-    const turbanMat = new THREE.MeshStandardMaterial({ color: 0xea580c, roughness: 0.75 }); // Saffron pagri
-
-    // Body
-    const body = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.68, 0.32), jacketMat);
-    body.position.set(0, 0.95, 0);
-    npcGroup.add(body);
-
-    // Head & Turban
-    const head = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.28, 0.26), skinMat);
-    head.position.set(0, 1.45, 0);
-    npcGroup.add(head);
-
-    const turban = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.22, 0.16, 10), turbanMat);
-    turban.position.set(0, 1.62, 0);
-    npcGroup.add(turban);
-
-    // Legs
-    [-0.14, 0.14].forEach((lx) => {
-      const leg = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.65, 0.18), pantsMat);
-      leg.position.set(lx, 0.32, 0);
-      npcGroup.add(leg);
-    });
-
-    // Arms
-    [-0.32, 0.32].forEach((ax) => {
-      const arm = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.55, 0.12), jacketMat);
-      arm.position.set(ax, 0.95, 0);
-      npcGroup.add(arm);
-    });
 
     // 3D Name Badge Sprite
     const badgeCanvas = document.createElement('canvas');

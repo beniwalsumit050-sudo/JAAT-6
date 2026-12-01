@@ -733,53 +733,25 @@ export class RacingDistrict {
     station.add(this.crestMesh);
 
     // 2. Procedural Himanshu Character Model
-    const npcGroup = new THREE.Group();
+    const himanshuProfile = buildWorldCharacterProfile('CIVILIAN_MALE', 'Himanshu', {
+      clothingStyle: 'GANG_JACKET',
+      topColor: 0x0284c7,
+      bottomColor: 0x0f172a,
+      headwear: 'BASEBALL_CAP',
+      headwearColor: 0xef4444,
+      facialHair: 'TRIMMED_BEARD',
+      footwear: 'SNEAKERS',
+      sunglasses: true
+    });
+    const himanshuRig = buildWorldCharacterRig(himanshuProfile, { enableShadowBlob: true });
+    const npcGroup = himanshuRig.mesh;
     npcGroup.position.set(0, 0, 0);
 
-    const skinMat = new THREE.MeshStandardMaterial({ color: 0xba7b3b, roughness: 0.6 });
-    const raceJacketMat = new THREE.MeshStandardMaterial({ color: 0x0284c7, roughness: 0.5 }); // Blue motorsport team jacket
-    const pantsMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.75 }); // Black racing slacks
-    const capMat = new THREE.MeshStandardMaterial({ color: 0xef4444, roughness: 0.6 }); // Red team cap
-
-    // Body / Jacket
-    const body = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.68, 0.32), raceJacketMat);
-    body.position.set(0, 0.95, 0);
-    body.castShadow = true;
-    npcGroup.add(body);
-
-    // Head
-    const head = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.28, 0.26), skinMat);
-    head.position.set(0, 1.45, 0);
-    npcGroup.add(head);
-
-    // Racing Cap
-    const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.25, 0.12, 10), capMat);
-    cap.position.set(0, 1.60, 0);
-    npcGroup.add(cap);
-
-    const visor = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.04, 0.22), capMat);
-    visor.position.set(0, 1.56, 0.18);
-    npcGroup.add(visor);
-
-    // Legs
-    [-0.14, 0.14].forEach((lx) => {
-      const leg = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.65, 0.18), pantsMat);
-      leg.position.set(lx, 0.32, 0);
-      npcGroup.add(leg);
-    });
-
-    // Arms with clipboard / race starter flag
-    [-0.32, 0.32].forEach((ax) => {
-      const arm = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.55, 0.12), raceJacketMat);
-      arm.position.set(ax, 0.95, 0);
-      npcGroup.add(arm);
-    });
-
     // Clipboard in left hand
-    const board = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.38, 0.04), new THREE.MeshStandardMaterial({ color: 0x78350f }));
-    board.position.set(-0.35, 0.95, 0.22);
-    board.rotation.x = -0.4;
-    npcGroup.add(board);
+    const board = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.32, 0.03), new THREE.MeshStandardMaterial({ color: 0x78350f }));
+    board.position.set(0, -0.25, 0.08);
+    board.rotation.x = -0.35;
+    himanshuRig.leftForeArm.add(board);
 
     // 3D Name Badge Sprite: HIMANSHU - RACING ORGANIZER
     const badgeCanvas = document.createElement('canvas');

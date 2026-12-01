@@ -362,31 +362,21 @@ export class TempleZone {
    */
   initDevoteeNPCs() {
     this.devotees = [
-      { name: 'Pandit Sharma Ji', x: this.centerX - 1.8, z: this.centerZ - 11, role: 'priest' },
-      { name: 'Devotee Radha Devi', x: this.centerX + 5.0, z: this.centerZ - 2, role: 'praying' },
-      { name: 'Elder Chander Singh', x: this.centerX - 18, z: this.centerZ - 10, role: 'sitting' },
-      { name: 'Devotee Sunita', x: this.centerX - 14, z: this.centerZ + 6, role: 'parikrama' }
+      { name: 'Pandit Sharma Ji', x: this.centerX - 1.8, z: this.centerZ - 11, role: 'priest', cat: 'PRIEST' },
+      { name: 'Devotee Radha Devi', x: this.centerX + 5.0, z: this.centerZ - 2, role: 'praying', cat: 'VILLAGER_FEMALE' },
+      { name: 'Elder Chander Singh', x: this.centerX - 18, z: this.centerZ - 10, role: 'sitting', cat: 'VILLAGER_ELDER' },
+      { name: 'Devotee Sunita', x: this.centerX - 14, z: this.centerZ + 6, role: 'parikrama', cat: 'WORKING_WOMAN' }
     ];
 
-    this.devotees.forEach(d => {
-      const npcGroup = new THREE.Group();
-      const bodyMat = new THREE.MeshStandardMaterial({
-        color: d.role === 'priest' ? 0xf97316 : (d.role === 'sitting' ? 0x64748b : 0xd97706)
-      });
-      const headMat = new THREE.MeshStandardMaterial({ color: 0xdeb887 });
-
-      const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.32, 1.2), bodyMat);
-      torso.position.set(0, 0.9, 0);
-      torso.castShadow = true;
-      npcGroup.add(torso);
-
-      const head = new THREE.Mesh(new THREE.SphereGeometry(0.2, 10, 10), headMat);
-      head.position.set(0, 1.65, 0);
-      npcGroup.add(head);
-
+    this.devotees.forEach((d, idx) => {
+      const profile = buildWorldCharacterProfile(d.cat, d.name);
+      const rig = buildWorldCharacterRig(profile, { enableShadowBlob: true });
+      const npcGroup = rig.mesh;
       npcGroup.position.set(d.x, 0.2, d.z);
+      npcGroup.rotation.y = (idx % 2 === 0) ? 0.3 : -0.4;
       this.group.add(npcGroup);
       d.mesh = npcGroup;
+      d.anim = new CharacterAnimationController(rig);
     });
   }
 
@@ -414,6 +404,15 @@ export class TempleZone {
     if (this.bellSway > 0) {
       this.bellSway = Math.max(0, this.bellSway - delta * 1.8);
       this.bellGroup.rotation.z = Math.sin(this.time * 14.0) * this.bellSway;
+    }
+
+    // Animate temple devotees subtly (idle / sitting / prayer)
+    if (this.devotees) {
+      this.devotees.forEach((d) => {
+        if (!d.anim) return;
+        const st = d.role === 'sitting' ? 'SITTING' : (d.role === 'praying' ? 'TALKING' : 'IDLE');
+        d.anim.update(delta, st, 0);
+      });
     }
 
     if (!player || !player.position) return;

@@ -667,36 +667,17 @@ export class SchoolDistrict {
     this.sagarGroup = new THREE.Group();
     this.sagarGroup.position.copy(this.sagarLocation);
 
-    // Character body
-    const jacketMat = new THREE.MeshStandardMaterial({ color: 0xf97316, roughness: 0.6 }); // Bright orange jacket
-    const denimMat = new THREE.MeshStandardMaterial({ color: 0x1e3a8a, roughness: 0.8 });
-    const skinMat = new THREE.MeshStandardMaterial({ color: 0xc68642, roughness: 0.65 });
-
-    // Torso
-    const torso = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.72, 0.35), jacketMat);
-    torso.position.set(0, 1.25, 0);
-    torso.castShadow = true;
-    this.sagarGroup.add(torso);
-
-    // Head & Glasses
-    const head = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.32, 0.28), skinMat);
-    head.position.set(0, 1.82, 0);
-    this.sagarGroup.add(head);
-
-    const glasses = new THREE.Mesh(
-      new THREE.BoxGeometry(0.32, 0.08, 0.12),
-      new THREE.MeshBasicMaterial({ color: 0x0f172a })
-    );
-    glasses.position.set(0, 1.85, 0.16);
-    this.sagarGroup.add(glasses);
-
-    // Legs
-    [-0.14, 0.14].forEach((lx) => {
-      const leg = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.9, 0.24), denimMat);
-      leg.position.set(lx, 0.45, 0);
-      leg.castShadow = true;
-      this.sagarGroup.add(leg);
+    const sagarProfile = buildWorldCharacterProfile('CIVILIAN_MALE', 'Sagar', {
+      clothingStyle: 'GANG_JACKET',
+      topColor: 0xf97316,
+      bottomColor: 0x1e3a8a,
+      hairStyle: 'MESSY_CROP',
+      facialHair: 'NONE',
+      sunglasses: true,
+      footwear: 'SNEAKERS'
     });
+    const sagarRig = buildWorldCharacterRig(sagarProfile, { enableShadowBlob: true });
+    this.sagarGroup.add(sagarRig.mesh);
 
     // 3D Name Badge Sprite
     const canvas = document.createElement('canvas');
