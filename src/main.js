@@ -20,6 +20,8 @@ import { MissionSelectUI } from './ui/MissionSelectUI.js';
 import { GPSManager } from './core/GPSManager.js';
 import { InteriorManager } from './world/InteriorManager.js';
 import { BusinessManager } from './world/BusinessManager.js';
+import { PropertyManager } from './world/PropertyManager.js';
+import { GarageManager } from './world/GarageManager.js';
 
 /**
  * JAAT-6: Hodal Open World (Milestone 4.1: Weapon & Pre-Mission Loadout System)
@@ -82,6 +84,8 @@ function initGame() {
   const activityManager = new ActivityManager(world.getSportsComplex());
   const interiorManager = new InteriorManager(engine.scene);
   const businessManager = new BusinessManager();
+  const propertyManager = new PropertyManager(interiorManager);
+  const garageManager = new GarageManager(propertyManager);
   const policeManager = new PoliceManager(engine.scene);
   const takeoverManager = new VehicleInteractionManager(engine.scene, {
     world,
@@ -625,6 +629,7 @@ function initGame() {
         const isNearGolf = sportsComplex && player.position.distanceTo(sportsComplex.golfBall.position) < 2.8;
         const interiorTrigger = interiorManager.getNearbyTrigger(player.position, 3.2);
         const nearbyBusiness = businessManager.getNearbyBusiness(player.position, 3.8);
+        const nearbyProperty = propertyManager.getNearbyProperty(player.position, 4.5);
 
         if (!takeoverManager.isTransitioning()) {
           if (objectiveInteraction) {
