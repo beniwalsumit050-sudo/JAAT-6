@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { TrafficVehicle } from './TrafficVehicle.js';
 import { RoadWaypointSystem } from '../world/RoadWaypointSystem.js';
+import { TRAFFIC_CONFIG } from './TrafficConfig.js';
 
 /**
  * TrafficManager orchestrates simulated civilian vehicle traffic throughout Hodal.
@@ -22,9 +23,11 @@ export class TrafficManager {
       /Android|iPhone|iPad|iPod|webOS/i.test(navigator.userAgent) ||
       (window.innerWidth <= 844 && window.innerHeight <= 420)
     );
-    this.maxActiveVehicles = isMobile ? 7 : 13;
-    this.spawnInterval = 2.4;
+    this.maxActiveVehicles = isMobile ? TRAFFIC_CONFIG.maxVehiclesMobile : TRAFFIC_CONFIG.maxVehiclesDesktop;
+    this.spawnInterval = TRAFFIC_CONFIG.spawnInterval;
     this.spawnTimer = 0;
+    this.signalTimer = 0;
+    this.signalState = 'GREEN'; // 'GREEN' | 'YELLOW' | 'RED'
 
     // Authentic Indian car colors
     this.colors = [
@@ -82,6 +85,18 @@ export class TrafficManager {
         this.spawnVehicleAt(spawnData);
       }
     }
+  }
+
+  getIntersectionSignal(delta = 0) {
+    this.signalTimer = (this.signalTimer + delta) % 27.0;
+    if (this.signalTimer < 12.0) {
+      this.signalState = 'GREEN';
+    } else if (this.signalTimer < 15.0) {
+      this.signalState = 'YELLOW';
+    } else {
+      this.signalState = 'RED';
+    }
+    return this.signalState;
   }
 
   getRandomVehicleType() {

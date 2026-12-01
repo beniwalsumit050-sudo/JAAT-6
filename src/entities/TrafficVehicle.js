@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { VehicleDamageFX } from './VehicleDamageFX.js';
+import { VEHICLE_PROFILES, TRAFFIC_CONFIG } from './TrafficConfig.js';
 
 /**
  * Procedural License Plate Texture Helper
@@ -49,17 +50,23 @@ export class TrafficVehicle {
     this.cameraHeadingOffset = Math.PI; // Civilian traffic meshes face +Z locally
     this.hasNPCDriver = true;
     this.hasBeenCommandeered = false;
-    this.collisionRadius = 1.7;
+    const profile = VEHICLE_PROFILES[this.type] || VEHICLE_PROFILES.HATCHBACK;
+    this.collisionRadius = profile.collisionRadius;
     this.driverDoorOffset = new THREE.Vector3(-1.65, 0, 0.1);
     this.speed = (config.initialSpeedKmh || 35) / 3.6; // in m/s
-    this.targetSpeed = (config.speedLimit || 50) / 3.6;
+    const routeLimitKmh = config.speedLimit || profile.maxSpeedKmh;
+    this.targetSpeed = Math.min(routeLimitKmh, profile.maxSpeedKmh) / 3.6;
     this.maxSpeed = this.targetSpeed;
 
-    this.accel = 4.2;
-    this.braking = 9.5;
-    this.turnRate = 2.4;
+    this.accel = profile.accel;
+    this.braking = profile.braking;
+    this.turnRate = profile.turnRate;
+    this.followingDist = profile.followingDist;
     this.isBraking = false;
     this.isStopped = false;
+    this.overtakeState = 'NONE'; // 'NONE' | 'OVERTAKING' | 'RETURNING'
+    this.overtakeTimer = 0;
+    this.laneOffset = 0;
 
     this.wheelMeshes = [];
     this.headlightMats = [];
@@ -89,6 +96,38 @@ export class TrafficVehicle {
 
     this.stuckTimer = 0;
     this.isDead = false;
+  }
+
+  /**
+   * Yield to an approaching active emergency/police vehicle by slowing down.
+   */
+  yieldToEmergency(emergencyPos) {
+    if (this.isPlayerDriven || !this.hasNPCDriver || !emergencyPos) return false;
+    const dist = this.position.distanceTo(emergencyPos);
+    if (dist < TRAFFIC_CONFIG.emergencyYieldDist) {
+      this.speed = Math.max(0, this.speed * 0.85);
+      this.isBraking = true;
+      return true;
+    }
+    return false;
+  }
+
+  /**
+   * Evaluates safe overtaking when blocked by a slower vehicle ahead.
+   */
+  tryStartOvertake(aheadVehicle, allVehicles) {
+    if (this.isPlayerDriven || !this.hasNPCDriver || this.overtakeState !== 'NONE') return false;
+    if (!aheadVehicle || aheadVehicle.speed >= this.targetSpeed * 0.7) return false;
+    const hasOncoming = allVehicles.some(v =>
+      v !== this &&
+      v !== aheadVehicle &&
+      v.position.distanceTo(this.position) < TRAFFIC_CONFIG.overtakeCheckDist
+    );
+    if (hasOncoming) return false;
+    this.overtakeState = 'OVERTAKING';
+    this.overtakeTimer = 3.2;
+    this.laneOffset = TRAFFIC_CONFIG.overtakeLateralOffset;
+    return true;
   }
 
   takeDamage(amount, source = 'collision', hitPoint = null) {
