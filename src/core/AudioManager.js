@@ -225,6 +225,7 @@ export class AudioManager {
 
   /**
    * Initializes HTML5 audio element for high-performance streaming background music.
+   * Uses native HTMLMediaElement output directly so AudioContext suspension never silences music.
    */
   initBgmElement() {
     if (this.bgmAudio) return;
@@ -254,18 +255,37 @@ export class AudioManager {
       document.body.appendChild(audio);
     }
 
+    audio.addEventListener('playing', () => {
+      if (!this.activePriorityTrack) {
+        this.bgmPlaying = true;
+        this.musicStatus = (this.isMusicMuted || this.isMuted) ? 'MUTED' : 'PLAYING';
+        this.currentTrackDisplayName = 'OPEN WORLD BGM';
+        this.currentMusicSource = audio.currentSrc || this.bgmPath;
+        this.lastAudioError = '';
+        this.emitDebugState();
+      }
+    });
+
+    audio.addEventListener('pause', () => {
+      this.bgmPlaying = false;
+      if (!this.activePriorityTrack && this.musicStatus === 'PLAYING') {
+        this.musicStatus = 'PAUSED';
+        this.emitDebugState();
+      }
+    });
+
+    audio.addEventListener('error', () => {
+      const code = audio.error?.code;
+      this.lastAudioError = `BGM media error (code ${code || 'unknown'})`;
+      if (!this.activePriorityTrack) {
+        this.musicStatus = 'ERROR';
+      }
+      console.error('[AudioManager] BGM error:', this.lastAudioError);
+      this.emitDebugState();
+    });
+
     this.bgmAudio = audio;
     this.updateBgmVolume();
-
-    // Connect to Web Audio music bus
-    try {
-      if (this.ctx && !this.bgmSourceNode) {
-        this.bgmSourceNode = this.ctx.createMediaElementSource(audio);
-        this.bgmSourceNode.connect(this.musicGain);
-      }
-    } catch (_) {
-      // In case browser restricts media element source, volume property handles it
-    }
   }
 
   setupVisibilityListener() {
@@ -297,17 +317,35 @@ export class AudioManager {
       this.initBgmElement();
     }
 
+    // If a priority track was blocked waiting for interaction, retry it instead of BGM
+    if (this.pendingBlockedTrackId || this.activePriorityTrack) {
+      this.reconcileMusic();
+      return;
+    }
+
     if (this.bgmAudio) {
       this.updateBgmVolume();
       if (this.bgmAudio.paused) {
+        this.musicStatus = 'LOADING';
+        this.currentTrackDisplayName = 'OPEN WORLD BGM';
+        this.currentMusicSource = this.bgmAudio.currentSrc || this.bgmPath;
         const playPromise = this.bgmAudio.play();
         if (playPromise !== undefined) {
           playPromise
             .then(() => {
               this.bgmPlaying = true;
+              this.lastAudioError = '';
+              this.musicStatus = (this.isMusicMuted || this.isMuted) ? 'MUTED' : 'PLAYING';
+              this.emitDebugState();
             })
             .catch((err) => {
-              console.warn('[AudioManager] Autoplay policy waiting for user interaction:', err);
+              this.bgmPlaying = false;
+              const isAutoplay = err?.name === 'NotAllowedError';
+              this.musicStatus = isAutoplay ? 'AUTOPLAY_BLOCKED' : 'ERROR';
+              this.lastAudioError = err?.message || 'Playback rejected';
+              console.warn('[AudioManager] Music playback rejected:', err);
+              if (isAutoplay) this.onAutoplayBlocked?.(this.lastAudioError);
+              this.emitDebugState();
             });
         }
       } else {
@@ -321,33 +359,48 @@ export class AudioManager {
       this.bgmAudio.pause();
       this.bgmPlaying = false;
     }
+    if (this.priorityAudio && !this.priorityAudio.paused) {
+      this.priorityAudio.pause();
+    }
+    if (this.musicStatus === 'PLAYING') {
+      this.musicStatus = 'PAUSED';
+      this.emitDebugState();
+    }
   }
 
   resumeMusic() {
-    if (this.bgmAudio && this.bgmAudio.paused && this.bgmUserTriggered && !this.isMusicMuted) {
+    if (!this.bgmUserTriggered || this.isMusicMuted || this.isMuted) return;
+    if (this.activePriorityTrack && this.priorityAudio) {
+      if (this.priorityAudio.paused) {
+        this.priorityAudio.play().then(() => {
+          this.musicStatus = 'PLAYING';
+          this.emitDebugState();
+        }).catch(() => {});
+      }
+      return;
+    }
+    if (this.bgmAudio && this.bgmAudio.paused) {
       this.bgmAudio.play().then(() => {
         this.bgmPlaying = true;
+        this.musicStatus = 'PLAYING';
+        this.emitDebugState();
       }).catch(() => {});
     }
   }
 
   isMusicActive() {
-    return this.bgmPlaying && !this.isMusicMuted;
+    const priorityPlaying = Boolean(this.priorityAudio && !this.priorityAudio.paused);
+    return (this.bgmPlaying || priorityPlaying) && !this.isMusicMuted && !this.isMuted;
   }
 
   updateBgmVolume() {
     if (!this.bgmAudio) return;
-    const effectiveMusic = this.isMusicMuted ? 0 : this.musicVolume;
-
-    if (this.musicGain && this.ctx) {
-      this.musicGain.gain.setValueAtTime(effectiveMusic, this.ctx.currentTime);
-    }
-
-    // Direct element volume fallback ensures 70% mix on all mobile platforms
+    const effectiveMusic = (this.isMusicMuted || this.isMuted) ? 0 : this.musicVolume;
     const directVolume = Math.max(0, Math.min(1, this.masterVolume * effectiveMusic));
     try {
       this.bgmAudio.volume = directVolume;
     } catch (_) {}
+    this.emitDebugState();
   }
 
   /**
