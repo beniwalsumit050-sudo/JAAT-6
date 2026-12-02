@@ -25,6 +25,7 @@ import { GarageManager } from './world/GarageManager.js';
 import { LifestyleActivityManager } from './world/LifestyleActivityManager.js';
 import { WildlifeManager } from './entities/WildlifeManager.js';
 import { WeatherController } from './world/WeatherController.js';
+import { PerfMonitorOverlay } from './ui/PerfMonitorOverlay.js';
 
 /**
  * JAAT-6: Hodal Open World (Milestone 4.1: Weapon & Pre-Mission Loadout System)
@@ -92,6 +93,7 @@ function initGame() {
   const lifestyleManager = new LifestyleActivityManager();
   const wildlifeManager = new WildlifeManager(engine.scene);
   const weatherController = new WeatherController(engine.scene, world.skyAndLighting);
+  const perfOverlay = new PerfMonitorOverlay();
   const policeManager = new PoliceManager(engine.scene);
   const takeoverManager = new VehicleInteractionManager(engine.scene, {
     world,
@@ -1188,6 +1190,7 @@ function initGame() {
 
     // HUD, GPS & Minimap update
     if (isGameplay) {
+      const frameStart = performance.now();
       gpsManager.update(delta, activePosition, cameraController);
       hud.update(
         delta,
@@ -1201,6 +1204,14 @@ function initGame() {
         helicopter.position,
         helicopter.isMounted
       );
+      const frameMs = performance.now() - frameStart;
+      perfOverlay.recordFrame(delta);
+      if (typeof window !== 'undefined') {
+        const p = window.__JAAT6_PERF || (window.__JAAT6_PERF = { lastFrameMs: 0, maxFrameMs: 0, longFrames: 0 });
+        p.lastFrameMs = frameMs;
+        if (frameMs > p.maxFrameMs) p.maxFrameMs = frameMs;
+        if (frameMs > 50) p.longFrames++;
+      }
     }
   });
 

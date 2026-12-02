@@ -21,20 +21,22 @@ export class Engine {
     this.camera = new THREE.PerspectiveCamera(60, aspect, 0.2, 3200);
     this.camera.position.set(0, 15, 30);
 
-    // 3. Renderer setup
+    // 3. Renderer setup (antialias disabled for Low graphics preset)
+    const savedPreset = typeof localStorage !== 'undefined' ? (localStorage.getItem('jaat6_graphics_preset') || 'low') : 'low';
+    const useAntialias = savedPreset !== 'low';
     this.renderer = new THREE.WebGLRenderer({
       canvas: this.canvas,
-      antialias: true,
+      antialias: useAntialias,
       powerPreference: 'high-performance',
       stencil: false,
       depth: true
     });
 
-    // Mobile & Laptop optimization: Clamp device pixel ratio (1.25 on mobile, 1.4 on MX330)
+    // Mobile & Laptop optimization: Default desktop DPR cap to 1.0 for MX330
     this.isMobile = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent) ||
       ('ontouchstart' in window && Math.max(window.innerWidth, window.innerHeight) <= 1024);
 
-    this.dprCap = this.isMobile ? 1.25 : 1.4;
+    this.dprCap = 1.0;
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, this.dprCap));
     this.renderer.setSize(window.innerWidth, window.innerHeight);
 
@@ -42,7 +44,10 @@ export class Engine {
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.15;
     this.renderer.shadowMap.enabled = !this.isMobile;
-    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    this.renderer.shadowMap.type = THREE.PCFShadowMap;
+    this.renderer.shadowMap.autoUpdate = false;
+    this.renderer.shadowMap.needsUpdate = true;
+    this._shadowFrameCounter = 0;
 
     // 4. Timing & statistics
     this.clock = new THREE.Clock();
@@ -50,6 +55,32 @@ export class Engine {
     this.frameCount = 0;
     this.lastFpsUpdate = performance.now();
     this.currentFps = 60;
+
+    // Expose lightweight WebGL & render diagnostics
+    if (typeof window !== 'undefined') {
+      window.__JAAT6_DIAG = {
+        getGPUInfo: () => this.getGPUInfo(),
+        getRenderStats: () => ({
+          calls: this.renderer.info.render.calls,
+          triangles: this.renderer.info.render.triangles,
+          points: this.renderer.info.render.points,
+          geometries: this.renderer.info.memory.geometries,
+          textures: this.renderer.info.memory.textures,
+          fps: this.currentFps,
+          pixelRatio: this.renderer.getPixelRatio(),
+          shadows: this.renderer.shadowMap.enabled
+        }),
+        setShadows: (enabled) => {
+          this.renderer.shadowMap.enabled = Boolean(enabled);
+          this.renderer.shadowMap.needsUpdate = true;
+        },
+        setDPR: (cap) => {
+          this.dprCap = Math.max(0.5, Math.min(2.0, Number(cap) || 1.0));
+          this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, this.dprCap));
+          this.onWindowResize();
+        }
+      };
+    }
 
     // Callbacks to execute every frame
     this.updateCallbacks = [];
@@ -66,14 +97,14 @@ export class Engine {
    */
   setGraphicsQuality(preset) {
     if (preset === 'high') {
-      this.dprCap = this.isMobile ? 1.5 : 1.8;
+      this.dprCap = this.isMobile ? 1.25 : 1.4;
       this.renderer.shadowMap.enabled = true;
     } else if (preset === 'low' || preset === 'mobile') {
       this.dprCap = 1.0;
       this.renderer.shadowMap.enabled = false;
     } else {
       // Balanced (Recommended for MX330 & Mobile)
-      this.dprCap = this.isMobile ? 1.25 : 1.4;
+      this.dprCap = 1.0;
       this.renderer.shadowMap.enabled = !this.isMobile;
     }
     this.onWindowResize();
@@ -82,6 +113,21 @@ export class Engine {
   /**
    * Handle responsive viewport resizing
    */
+  getGPUInfo() {
+    const gl = this.renderer.getContext();
+    const dbg = gl.getExtension('WEBGL_debug_renderer_info');
+    return {
+      vendor: dbg ? gl.getParameter(dbg.UNMASKED_VENDOR_WEBGL) : 'unavailable',
+      renderer: dbg ? gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) : 'unavailable',
+      webglVersion: gl.getParameter(gl.VERSION),
+      maxTextureSize: gl.getParameter(gl.MAX_TEXTURE_SIZE),
+      drawingBufferWidth: gl.drawingBufferWidth,
+      drawingBufferHeight: gl.drawingBufferHeight,
+      devicePixelRatio: window.devicePixelRatio,
+      rendererPixelRatio: this.renderer.getPixelRatio()
+    };
+  }
+
   onWindowResize() {
     const width = window.innerWidth;
     const height = window.innerHeight;

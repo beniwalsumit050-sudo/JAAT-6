@@ -322,9 +322,9 @@ export class Motorcycle {
     this.mountedPlayer = player;
     this.updateParkedTilt();
 
-    // Attach player to motorcycle seat
+    // Attach player to motorcycle seat (Player faces +Z locally, Motorcycle faces -Z -> rotate Math.PI)
     player.mesh.position.set(0, 0, 0);
-    player.mesh.rotation.set(0, 0, 0);
+    player.mesh.rotation.set(0, Math.PI, 0);
     this.riderAnchor.add(player.mesh);
 
     // Set seated riding pose

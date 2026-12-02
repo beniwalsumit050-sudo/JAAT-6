@@ -418,8 +418,10 @@ export class VehicleInteractionManager {
     }
 
     // Align rider mesh forward direction with vehicle's actual forward axis
+    // Note: Player.js faces +Z locally, whereas Motorcycle faces -Z locally
     if (player?.mesh) {
-      const offset = vehicle.cameraHeadingOffset || 0;
+      const isBike = vehicle === this.world?.getMotorcycle();
+      const offset = isBike ? Math.PI : (vehicle.cameraHeadingOffset || 0);
       if (player.mesh.parent && player.mesh.parent !== this.scene) {
         // Attached to a vehicle or seat/rider anchor: use local offset only
         player.mesh.rotation.y = offset;
